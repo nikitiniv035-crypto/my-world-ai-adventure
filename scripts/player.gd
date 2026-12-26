@@ -34,7 +34,7 @@ func _choose_ground_point(point: Vector2) -> void:
 	var end := origin + camera.project_ray_normal(point) * 500.0
 	var query := PhysicsRayQueryParameters3D.create(origin, end)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or hit.collider.name != "Ground":
+	if hit.is_empty() or not hit.collider.is_in_group("terrain_ground"):
 		return
 
 	var world := get_parent()
