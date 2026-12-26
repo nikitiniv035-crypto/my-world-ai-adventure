@@ -220,13 +220,43 @@ func _run_tests() -> void:
 	if main_scene._is_obstacle_cell(edited_vertex):
 		_fail("Removed block still blocks navigation.")
 
+	# Verify that a terrain hit is routed through the selected placement mode,
+	# and that a hit on the created block is routed through removal mode.
+	var interaction_cell := Vector3i(20, ceili(main_scene._cell_height(Vector2i(20, 20)) - 0.001), 20)
+	var interaction_ground := main_scene.loaded_chunks.get(Vector2i(1, 1)) as Node3D
+	if interaction_ground == null:
+		_fail("Interaction test chunk is not loaded.")
+		return
+	player.set_interaction_mode("place", "wood")
+	player._handle_world_hit({
+		"collider": interaction_ground,
+		"position": Vector3(20.5, main_scene._cell_height(Vector2i(20, 20)), 20.5)
+	})
+	var interaction_key: String = main_scene._block_key(interaction_cell)
+	if not main_scene.placed_blocks.has(interaction_key):
+		_fail("Player placement mode did not create a block from a terrain hit.")
+		return
+	await process_frame
+	var rebuilt_interaction_chunk := main_scene.loaded_chunks.get(Vector2i(1, 1)) as Node3D
+	var interaction_block := rebuilt_interaction_chunk.get_node_or_null(
+		"PlacedBlock_%d_%d_%d" % [interaction_cell.x, interaction_cell.y, interaction_cell.z]
+	) if rebuilt_interaction_chunk != null else null
+	if interaction_block == null:
+		_fail("Player placement mode did not render the created block.")
+		return
+	player.set_interaction_mode("remove", "stone")
+	player._handle_world_hit({"collider": interaction_block, "position": Vector3(20.5, interaction_cell.y + 0.5, 20.5)})
+	if main_scene.placed_blocks.has(interaction_key):
+		_fail("Player removal mode did not remove the selected placed block.")
+		return
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	if FileAccess.file_exists(backup_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
 	if FileAccess.file_exists(temporary_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; atomic height/block/obstacle delta save/load and backup recovery.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic height/block/obstacle delta save/load and backup recovery.")
 	quit(0)
 
 
