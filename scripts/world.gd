@@ -11,6 +11,10 @@ const CHUNK_COUNT := WORLD_SIZE / CHUNK_SIZE
 const MIN_CHUNK := -CHUNK_COUNT / 2
 const MAX_CHUNK := MIN_CHUNK + CHUNK_COUNT - 1
 const MAX_PATH_EXPANSIONS := 8192
+const WORLD_DELTA_SCHEMA := 1
+
+@export var world_id := "world_001"
+var height_overrides: Dictionary = {}
 
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0),
@@ -42,6 +46,7 @@ func _ready() -> void:
 	chunks_root.name = "Chunks"
 	add_child(chunks_root)
 	player = get_node_or_null("Player") as Node3D
+	_load_world_delta()
 
 	_update_chunks(Vector2i.ZERO)
 	current_center = Vector2i.ZERO
@@ -84,6 +89,10 @@ func _update_chunks(center: Vector2i) -> void:
 
 
 func _vertex_height(world_x: int, world_z: int) -> float:
+	var override_key := "%d,%d" % [world_x, world_z]
+	if height_overrides.has(override_key):
+		return float(height_overrides[override_key])
+
 	var noise_value := terrain_noise.get_noise_2d(float(world_x), float(world_z))
 	var distance_from_start := maxf(absf(float(world_x)), absf(float(world_z)))
 	var blend := clampf((distance_from_start - 4.0) / 8.0, 0.0, 1.0)
@@ -178,6 +187,99 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 				_create_tree(ground, x, z, cell)
 
 	return ground
+
+
+
+
+func _world_delta_path() -> String:
+	var safe_id := world_id.replace("/", "_").replace("\\", "_").replace("..", "_")
+	return "user://worlds/%s/world_delta.json" % safe_id
+
+
+func _load_world_delta() -> bool:
+	var path := _world_delta_path()
+	if not FileAccess.file_exists(path):
+		return true
+
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("WORLD_DELTA_LOAD_FAILED: could not open %s" % path)
+		return false
+
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary:
+		push_error("WORLD_DELTA_LOAD_FAILED: invalid JSON object in %s" % path)
+		return false
+
+	var data: Dictionary = parsed
+	if int(data.get("schema_version", 0)) != WORLD_DELTA_SCHEMA:
+		push_error("WORLD_DELTA_LOAD_FAILED: unsupported schema version.")
+		return false
+	if int(data.get("world_seed", -1)) != WORLD_SEED:
+		push_error("WORLD_DELTA_LOAD_FAILED: World Seed mismatch; refusing to apply edits.")
+		return false
+
+	var overrides: Variant = data.get("height_overrides", {})
+	if not overrides is Dictionary:
+		push_error("WORLD_DELTA_LOAD_FAILED: height_overrides must be an object.")
+		return false
+
+	height_overrides = overrides
+	return true
+
+
+func _save_world_delta() -> bool:
+	var path := _world_delta_path()
+	var absolute_directory := ProjectSettings.globalize_path(path.get_base_dir())
+	var directory_error := DirAccess.make_dir_recursive_absolute(absolute_directory)
+	if directory_error != OK:
+		push_error("WORLD_DELTA_SAVE_FAILED: could not create save directory (%s)." % error_string(directory_error))
+		return false
+
+	var data := {
+		"schema_version": WORLD_DELTA_SCHEMA,
+		"world_seed": WORLD_SEED,
+		"height_overrides": height_overrides
+	}
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("WORLD_DELTA_SAVE_FAILED: could not open %s" % path)
+		return false
+
+	file.store_string(JSON.stringify(data, "\t"))
+	file.close()
+	return true
+
+
+func set_terrain_vertex_height(vertex: Vector2i, height: float) -> bool:
+	var min_vertex := MIN_CHUNK * CHUNK_SIZE
+	var max_vertex := (MAX_CHUNK + 1) * CHUNK_SIZE
+	if vertex.x < min_vertex or vertex.x > max_vertex:
+		return false
+	if vertex.y < min_vertex or vertex.y > max_vertex:
+		return false
+
+	var key := "%d,%d" % [vertex.x, vertex.y]
+	var previous_value: Variant = height_overrides.get(key, null)
+	height_overrides[key] = clampf(height, 0.0, 20.0)
+	if not _save_world_delta():
+		if previous_value == null:
+			height_overrides.erase(key)
+		else:
+			height_overrides[key] = previous_value
+		return false
+
+	_rebuild_loaded_chunks()
+	return true
+
+
+func _rebuild_loaded_chunks() -> void:
+	for chunk in loaded_chunks.values():
+		if is_instance_valid(chunk):
+			chunk.queue_free()
+	loaded_chunks.clear()
+	_update_chunks(current_center)
 
 
 func _is_obstacle_cell(cell: Vector2i) -> bool:
