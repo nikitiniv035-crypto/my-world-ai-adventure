@@ -471,6 +471,20 @@ func _is_obstacle_cell(cell: Vector2i) -> bool:
 		or placed_blocks.has(_block_key(Vector3i(cell.x, ground_y + 1, cell.y)))
 	)
 
+ 
+func get_village_object_info(interaction_id: String) -> Dictionary:
+	var records := {
+		"house_northwest": {"title": "Жилой дом", "description": "Жилой дом деревни."},
+		"house_north": {"title": "Жилой дом", "description": "Жилой дом деревни."},
+		"workshop": {"title": "Мастерская", "description": "Рабочее помещение плотника."},
+		"house_southwest": {"title": "Жилой дом", "description": "Жилой дом деревни."},
+		"storehouse": {"title": "Склад", "description": "Место хранения материалов."},
+		"house_south": {"title": "Жилой дом", "description": "Жилой дом деревни."},
+		"well": {"title": "Колодец", "description": "Центральный колодец деревни."}
+	}
+	var value: Variant = records.get(interaction_id, null)
+	return value.duplicate(true) if value is Dictionary else {}
+
 
 func _is_village_building_cell(cell: Vector2i) -> bool:
 	var building_centers: Array[Vector2i] = [
