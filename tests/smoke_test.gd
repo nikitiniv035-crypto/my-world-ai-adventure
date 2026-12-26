@@ -97,6 +97,22 @@ func _run_tests() -> void:
 	if build_ui == null or not build_ui.has_method("select_mode"):
 		_fail("Touch build controls are missing.")
 		return
+	var dpad := build_ui.get_node_or_null("TouchControls/VirtualDPad")
+	if dpad == null or build_ui.direction_buttons.size() != 4:
+		_fail("Four-way virtual movement controls are missing.")
+		return
+	var interact_button := build_ui.get_node_or_null("TouchControls/InteractButton") as Button
+	if interact_button == null:
+		_fail("Tree interaction button is missing.")
+		return
+	build_ui._on_direction_down("Вверх", Vector2(0, -1))
+	if player.touch_direction != Vector2(0, -1):
+		_fail("Holding the virtual up button did not set player movement direction.")
+		return
+	build_ui._on_direction_up("Вверх")
+	if player.touch_direction != Vector2.ZERO:
+		_fail("Releasing the virtual direction button did not stop movement input.")
+		return
 	var action_row := build_ui.get_node_or_null("TouchControls/BottomPanel/PanelContent/ActionButtons") as HBoxContainer
 	if action_row == null or action_row.get_child_count() != 5:
 		_fail("Expected five touch interaction buttons.")
@@ -707,6 +723,28 @@ func _run_tests() -> void:
 	if player.inventory_state.count_item("stone") != 3 or player.inventory_state.count_item("wood") != 0:
 		_fail("World B inventory did not remain independent after switching.")
 		return
+
+	# Exercise the player-facing tree interaction after all pathfinding checks.
+	if not main_scene.activate_world("ci_smoke_test", 20261226):
+		_fail("Could not reactivate the tree-interaction test world.")
+		return
+	main_scene.removed_obstacles.erase(main_scene._obstacle_key(Vector2i(4, 0)))
+	main_scene._rebuild_loaded_chunks()
+	await process_frame
+	player.global_position = Vector3(2.5, main_scene._cell_height(Vector2i(4, 0)) + 1.0, 0.5)
+	player.rotation.y = -PI / 2.0
+	if not player.interact():
+		_fail("Player could not harvest a nearby tree while facing it: %s." % player.last_interaction_message)
+		return
+	if not main_scene.removed_obstacles.has(main_scene._obstacle_key(Vector2i(4, 0))):
+		_fail("Tree interaction did not persist the harvested tree removal.")
+		return
+	await process_frame
+	var harvested_chunk := main_scene.loaded_chunks.get(Vector2i(0, 0)) as Node3D
+	if harvested_chunk != null and harvested_chunk.get_node_or_null("Obstacle_4_0") != null:
+		_fail("Harvested tree was still rendered after the world rebuild.")
+		return
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://profile/profile.json"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://worlds/index.json"))
 
