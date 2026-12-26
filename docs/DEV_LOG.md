@@ -63,3 +63,18 @@
 - Headless-проверка сохранена отдельно, чтобы сравнить поведение двух режимов.
 - Цель: установить, связано ли сообщение mesh_get_surface_count с dummy renderer или с ресурсами самой сцены.
 - Результат нового workflow на момент записи: ожидается; выводы о причине ошибки пока не делаются.
+
+
+## 2026-12-26 — Диагностика предупреждения dummy renderer
+
+- Проверка с расширенным workflow завершилась success:
+  https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51899402609
+- Job ID: 160459082310.
+- Импорт проекта и разбор скриптов: success.
+- Запуск основной сцены через Xvfb + Mesa software OpenGL + gl_compatibility: success.
+- В логе OpenGL-запуска нет сообщения mesh_get_surface_count.
+- Сообщение ERROR: Parameter "m" is null появляется только в дополнительном headless-запуске с dummy renderer. Это указывает на особенность/ограничение dummy renderer, а не на подтверждённую ошибку отображаемых MeshInstance3D в обычном OpenGL-запуске.
+- В Xvfb-окружении также были сообщения об отсутствии аудиоустройства ALSA и переключении на dummy audio driver. Это ограничения CI-окружения; для следующей проверки аудиодрайвер явно установлен в Dummy.
+- Workflow скорректирован: headless-режим остаётся для импорта и разбора скриптов; runtime smoke test выполняется через software OpenGL. Удалён headless-запуск игровой сцены, который создавал ложноположительный шум dummy renderer.
+- Коммит исправления workflow: 5bbce95bb07cdd470545a55257f1c27d604a9f17.
+- Новый запуск после этого коммита ещё ожидается.
