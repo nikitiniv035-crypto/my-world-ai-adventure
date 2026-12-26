@@ -529,7 +529,7 @@ func _run_tests() -> void:
 		_fail("Runtime could not return to World A after editing World B inventory.")
 		return
 	if player.inventory_state.count_item("wood") != 7 or player.inventory_state.count_item("stone") != 0:
-		_fail("World A inventory was contaminated by World B changes.")
+		_fail("World A inventory was contaminated by World B changes; world=%s seed=%d wood=%d stone=%d." % [main_scene.world_id, main_scene.world_seed, player.inventory_state.count_item("wood"), player.inventory_state.count_item("stone")])
 		return
 	if main_scene.activate_world("ci_world_beta", 24680) == false:
 		_fail("Runtime could not restore World B after switching away.")
