@@ -15,6 +15,11 @@ var interaction_mode := "move"
 var selected_block_id := "stone"
 var touch_direction := Vector2.ZERO
 var last_interaction_message := ""
+var _animation_time := 0.0
+var _left_arm_pivot: Node3D
+var _right_arm_pivot: Node3D
+var _left_leg_pivot: Node3D
+var _right_leg_pivot: Node3D
 @onready var camera: Camera3D = $CameraRig/SpringArm3D/Camera3D
 
 
@@ -24,6 +29,78 @@ func _ready() -> void:
 	shape.radius = 0.35
 	shape.height = 1.8
 	$CollisionShape3D.shape = shape
+	_build_character_model()
+
+
+func _build_character_model() -> void:
+	var visual := $Visual as MeshInstance3D
+	if visual == null:
+		return
+	visual.mesh = null
+	visual.position.y = 0.9
+	var skin := _make_character_material(Color(0.78, 0.58, 0.42))
+	var tunic := _make_character_material(Color(0.28, 0.43, 0.34))
+	var trim := _make_character_material(Color(0.72, 0.57, 0.31))
+	var trousers := _make_character_material(Color(0.22, 0.27, 0.32))
+	var boots := _make_character_material(Color(0.20, 0.14, 0.10))
+	var hair := _make_character_material(Color(0.18, 0.12, 0.09))
+	var eye := _make_character_material(Color(0.10, 0.10, 0.09))
+	_add_character_box(visual, "Torso", Vector3(0.58, 0.66, 0.34), Vector3(0, 0.05, 0), tunic)
+	_add_character_box(visual, "Belt", Vector3(0.60, 0.10, 0.36), Vector3(0, -0.25, 0), trim)
+	_add_character_box(visual, "Neck", Vector3(0.20, 0.16, 0.20), Vector3(0, 0.43, 0), skin)
+	_add_character_box(visual, "Head", Vector3(0.42, 0.46, 0.38), Vector3(0, 0.70, 0), skin)
+	_add_character_box(visual, "HairCap", Vector3(0.44, 0.16, 0.40), Vector3(0, 0.94, -0.015), hair)
+	_add_character_box(visual, "HairBack", Vector3(0.40, 0.30, 0.12), Vector3(0, 0.76, -0.18), hair)
+	_add_character_box(visual, "EyeLeft", Vector3(0.045, 0.055, 0.025), Vector3(-0.105, 0.72, 0.198), eye)
+	_add_character_box(visual, "EyeRight", Vector3(0.045, 0.055, 0.025), Vector3(0.105, 0.72, 0.198), eye)
+	_left_leg_pivot = _add_character_limb(visual, "LeftLeg", Vector3(-0.16, -0.31, 0), Vector3(0.22, 0.48, 0.26), trousers)
+	_right_leg_pivot = _add_character_limb(visual, "RightLeg", Vector3(0.16, -0.31, 0), Vector3(0.22, 0.48, 0.26), trousers)
+	_add_character_box(_left_leg_pivot, "Boot", Vector3(0.23, 0.15, 0.34), Vector3(0, -0.25, 0.035), boots)
+	_add_character_box(_right_leg_pivot, "Boot", Vector3(0.23, 0.15, 0.34), Vector3(0, -0.25, 0.035), boots)
+	_left_arm_pivot = _add_character_limb(visual, "LeftArm", Vector3(-0.38, 0.25, 0), Vector3(0.19, 0.48, 0.22), tunic)
+	_right_arm_pivot = _add_character_limb(visual, "RightArm", Vector3(0.38, 0.25, 0), Vector3(0.19, 0.48, 0.22), tunic)
+	_add_character_box(_left_arm_pivot, "Hand", Vector3(0.17, 0.16, 0.19), Vector3(0, -0.30, 0), skin)
+	_add_character_box(_right_arm_pivot, "Hand", Vector3(0.17, 0.16, 0.19), Vector3(0, -0.30, 0), skin)
+
+
+func _make_character_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	return material
+
+
+func _add_character_box(parent: Node3D, node_name: String, dimensions: Vector3, offset: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.position = offset
+	parent.add_child(instance)
+	return instance
+
+
+func _add_character_limb(parent: Node3D, node_name: String, offset: Vector3, dimensions: Vector3, material: Material) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = node_name
+	pivot.position = offset
+	parent.add_child(pivot)
+	_add_character_box(pivot, "Segment", dimensions, Vector3(0, -0.16, 0), material)
+	return pivot
+
+
+func _update_character_animation(delta: float) -> void:
+	_animation_time += delta
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.35
+	var swing := sin(_animation_time * (8.0 if moving else 1.8)) * (0.48 if moving else 0.025)
+	if _left_arm_pivot != null and _right_arm_pivot != null:
+		_left_arm_pivot.rotation.x = swing
+		_right_arm_pivot.rotation.x = -swing
+	if _left_leg_pivot != null and _right_leg_pivot != null:
+		_left_leg_pivot.rotation.x = -swing * 0.72
+		_right_leg_pivot.rotation.x = swing * 0.72
 
 
 func _create_inventory_state() -> RefCounted:
@@ -201,3 +278,4 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * 4.0 * delta)
 
 	move_and_slide()
+	_update_character_animation(delta)
