@@ -698,3 +698,12 @@
 - Экспорт APK остановлен на валидации preset: Godot 4.3 сообщил, что Min SDK и Target SDK можно переопределять только при `gradle_build/use_gradle_build=true`. Мы используем prebuilt APK template (`false`), поэтому эти параметры не должны быть указаны в preset.
 - Исправление: удалены `gradle_build/min_sdk` и `gradle_build/target_sdk`; используются значения встроенного Android template. Документация уточнена; фактические sdkVersion/targetSdkVersion будут проверены по APK через `aapt` после успешного экспорта.
 - Artifact APK не создавался. Следующий Android workflow должен пройти полный экспорт и проверку подписи.
+
+
+### Диагностика Android export: обязательный ETC2/ASTC texture import
+
+- Android workflow run №4 `51910440381`: SDK/NDK/CMake, Godot 4.3, export templates, debug keystore и project import прошли успешно; export завершился ошибкой конфигурации с пустым сообщением.
+- По официальной документации Godot 4.3 и диагностике Android exporter причина — выключенная настройка `rendering/textures/vram_compression/import_etc2_astc`. Godot 4.3 проверяет её для Android export; headless CLI не вывел текст причины.
+- Исправление: в `project.godot` включено `textures/vram_compression/import_etc2_astc=true`; workflow теперь предварительно проверяет наличие этой настройки. Это целевой Android texture import override, а не изменение рендерера.
+- Документация `docs/ANDROID_BUILD.md` обновлена. Следующий export должен повторно импортировать ресурсы с ETC2/ASTC и затем собрать APK.
+- Artifact APK не создавался; требуется новый Android workflow run.
