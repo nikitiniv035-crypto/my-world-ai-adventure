@@ -194,7 +194,12 @@ func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 22)
 	context_content.add_child(title)
-	if kind == "building":
+	if kind == "npc":
+		title.text = "%s — %s" % [String(target.get("display_name", "Житель")), String(target.get("role", "Житель"))]
+		var talk_button := _make_button("Поговорить", 64)
+		talk_button.pressed.connect(_talk_to_villager.bind(target))
+		context_content.add_child(talk_button)
+	elif kind == "building":
 		var inspect_building := _make_button("Осмотреть", 58)
 		inspect_building.pressed.connect(_inspect_village_object.bind(target))
 		context_content.add_child(inspect_building)
@@ -219,6 +224,23 @@ func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 	close_button.pressed.connect(func(): context_panel.hide())
 	context_content.add_child(close_button)
 	context_panel.show()
+
+
+func _talk_to_villager(target: Dictionary) -> void:
+	var npc: Variant = target.get("npc_node", null)
+	if npc == null or not is_instance_valid(npc) or not npc.has_method("get_next_dialogue"):
+		status_label.text = "Житель недоступен"
+		context_panel.hide()
+		return
+	if npc.has_method("face_position"):
+		npc.face_position(player.global_position)
+	var line := String(npc.get_next_dialogue())
+	status_label.text = "%s (%s): %s" % [
+		String(target.get("display_name", "Житель")),
+		String(target.get("role", "Житель")),
+		line
+	]
+	context_panel.hide()
 
 
 func _inspect_village_object(target: Dictionary) -> void:
