@@ -22,7 +22,42 @@ static func build(world: Node3D) -> Node3D:
 	_build_house(root, world, "House_South", Vector2i(0, 17), Color(0.72, 0.59, 0.48), Color(0.31, 0.20, 0.16))
 	_build_well(root, world)
 	_create_villagers(root)
+	_create_rocks(root, world)
 	return root
+
+
+static func _create_rocks(parent: Node3D, world: Node3D) -> void:
+	var rock_definitions := [
+		{"id": "stone_01", "position": Vector3(-4.0, 2.0, 5.0), "scale": 0.9},
+		{"id": "stone_02", "position": Vector3(4.5, 2.0, 5.5), "scale": 1.15},
+		{"id": "stone_03", "position": Vector3(-1.0, 2.0, -8.0), "scale": 0.75}
+	]
+	for definition in rock_definitions:
+		var resource_id := String(definition["id"])
+		if world.removed_resources.has(resource_id):
+			continue
+		var rock := StaticBody3D.new()
+		rock.name = "Rock_" + resource_id
+		rock.position = definition["position"]
+		rock.add_to_group("harvestable_rock")
+		rock.set_meta("resource_id", resource_id)
+		parent.add_child(rock)
+		var rock_mesh := SphereMesh.new()
+		var rock_scale := float(definition["scale"])
+		rock_mesh.radius = 0.55 * rock_scale
+		rock_mesh.height = 0.8 * rock_scale
+		rock_mesh.material = _material(Color(0.42, 0.44, 0.46))
+		var mesh_instance := MeshInstance3D.new()
+		mesh_instance.name = "RockMesh"
+		mesh_instance.mesh = rock_mesh
+		mesh_instance.position.y = 0.35 * rock_scale
+		rock.add_child(mesh_instance)
+		var shape := SphereShape3D.new()
+		shape.radius = 0.55 * rock_scale
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		collision.position.y = 0.35 * rock_scale
+		rock.add_child(collision)
 
 
 static func _create_villagers(parent: Node3D) -> void:
