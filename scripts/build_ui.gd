@@ -14,6 +14,9 @@ var build_panel: PanelContainer
 var inventory_buttons: Dictionary = {}
 var block_buttons: Dictionary = {}
 var _inventory_refresh_elapsed := 0.0
+var _world_pointer_active := false
+var _world_pointer_moved := false
+var _world_pointer_start := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -211,15 +214,42 @@ func _update_player_direction() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var point := Vector2.ZERO
-	var pressed := false
-	if event is InputEventScreenTouch and event.pressed:
-		point = event.position
-		pressed = true
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		point = event.position
-		pressed = true
-	if not pressed or player == null:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_world_pointer_active = true
+			_world_pointer_moved = false
+			_world_pointer_start = event.position
+			return
+		if _world_pointer_active:
+			var is_tap := not _world_pointer_moved and event.position.distance_to(_world_pointer_start) <= 18.0
+			_world_pointer_active = false
+			if is_tap:
+				_handle_world_tap(event.position)
+			return
+	elif event is InputEventScreenDrag:
+		if _world_pointer_active and event.position.distance_to(_world_pointer_start) > 18.0:
+			_world_pointer_moved = true
+		return
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_world_pointer_active = true
+			_world_pointer_moved = false
+			_world_pointer_start = event.position
+		else:
+			if _world_pointer_active:
+				var is_mouse_tap := not _world_pointer_moved and event.position.distance_to(_world_pointer_start) <= 8.0
+				_world_pointer_active = false
+				if is_mouse_tap:
+					_handle_world_tap(event.position)
+			return
+	elif event is InputEventMouseMotion and _world_pointer_active:
+		if event.position.distance_to(_world_pointer_start) > 8.0:
+			_world_pointer_moved = true
+		return
+
+
+func _handle_world_tap(point: Vector2) -> void:
+	if player == null:
 		return
 	var target: Dictionary = player.get_screen_interaction_target(point)
 	if target.is_empty():
@@ -230,7 +260,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		status_label.text = "Блок установлен" if placed else "Не удалось поставить блок здесь"
 		return
 	_show_context_menu(target, point)
-
 
 func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 	for child in context_content.get_children():
