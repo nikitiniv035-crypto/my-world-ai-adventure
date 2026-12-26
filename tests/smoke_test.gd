@@ -29,7 +29,7 @@ func _run_tests() -> void:
 	var max_terrain_height := -999.0
 	for z in range(-16, 33):
 		for x in range(-16, 33):
-			var height := main_scene._vertex_height(x, z)
+			var height: float = main_scene._vertex_height(x, z)
 			min_terrain_height = minf(min_terrain_height, height)
 			max_terrain_height = maxf(max_terrain_height, height)
 	if max_terrain_height - min_terrain_height < 0.1:
