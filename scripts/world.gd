@@ -20,6 +20,7 @@ const WORLD_DELTA_SCHEMA := 1
 var height_overrides: Dictionary = {}
 var placed_blocks: Dictionary = {}
 var removed_obstacles: Dictionary = {}
+var removed_resources: Dictionary = {}
 
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0),
@@ -78,6 +79,7 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 	height_overrides.clear()
 	placed_blocks.clear()
 	removed_obstacles.clear()
+	removed_resources.clear()
 	terrain_noise.seed = world_seed
 	for chunk in chunks_root.get_children():
 		chunks_root.remove_child(chunk)
@@ -343,13 +345,15 @@ func _load_world_delta() -> bool:
 	var overrides: Variant = data.get("height_overrides", {})
 	var blocks: Variant = data.get("placed_blocks", {})
 	var removed: Variant = data.get("removed_obstacles", {})
-	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary:
+	var resources: Variant = data.get("removed_resources", {})
+	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary or not resources is Dictionary:
 		push_error("WORLD_DELTA_LOAD_FAILED: delta sections must be objects.")
 		return false
 
 	height_overrides = overrides
 	placed_blocks = blocks
 	removed_obstacles = removed
+	removed_resources = resources
 	return true
 
 
@@ -366,7 +370,8 @@ func _save_world_delta() -> bool:
 		"world_seed": world_seed,
 		"height_overrides": height_overrides,
 		"placed_blocks": placed_blocks,
-		"removed_obstacles": removed_obstacles
+		"removed_obstacles": removed_obstacles,
+		"removed_resources": removed_resources
 	}
 	var content := JSON.stringify(data, "\t")
 	var temporary_path := path + ".tmp"
@@ -570,6 +575,20 @@ func remove_block(cell: Vector3i) -> bool:
 		placed_blocks[key] = previous
 		return false
 	_rebuild_loaded_chunks()
+	return true
+
+
+func harvest_rock_at(resource_id: String) -> bool:
+	if resource_id.is_empty() or removed_resources.has(resource_id):
+		return false
+	removed_resources[resource_id] = true
+	if not _save_world_delta():
+		removed_resources.erase(resource_id)
+		return false
+	if is_instance_valid(village_root):
+		var rock := village_root.get_node_or_null("Rock_" + resource_id)
+		if rock != null:
+			rock.queue_free()
 	return true
 
 
