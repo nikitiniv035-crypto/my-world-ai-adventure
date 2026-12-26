@@ -224,7 +224,7 @@ func _run_tests() -> void:
 	if not _check_chunk_contents(chunks):
 		return
 
-	var edited_vertex := Vector2i(12, 12)
+	var edited_vertex := Vector2i(7, 12)
 	var original_height: float = main_scene._vertex_height(edited_vertex.x, edited_vertex.y)
 	if not main_scene.set_terrain_vertex_height(edited_vertex, original_height + 0.45):
 		_fail("Terrain edit could not be saved to the world delta.")
