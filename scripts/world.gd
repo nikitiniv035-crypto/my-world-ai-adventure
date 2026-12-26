@@ -1,5 +1,7 @@
 extends Node3D
 
+const SaveManager = preload("res://scripts/game_save_manager.gd")
+
 const WORLD_SIZE := 256
 @export var world_seed: int = 20261226
 const CHUNK_SIZE := 16
@@ -31,6 +33,9 @@ var chunks_root: Node3D
 var player: Node3D
 var loaded_chunks: Dictionary = {}
 var current_center := Vector2i(99999, 99999)
+var _world_initialized := false
+var _autosave_elapsed := 0.0
+const AUTOSAVE_INTERVAL := 30.0
 
 
 func _ready() -> void:
@@ -52,6 +57,8 @@ func _ready() -> void:
 
 	_update_chunks(Vector2i.ZERO)
 	current_center = Vector2i.ZERO
+	_world_initialized = true
+	_restore_player_state()
 
 
 func activate_world(selected_world_id: String, selected_world_seed: int) -> bool:
@@ -59,6 +66,9 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 		return false
 	if selected_world_id == world_id and selected_world_seed == world_seed:
 		return true
+	if _world_initialized and not _save_player_state():
+		push_error("WORLD_SWITCH_ABORTED: could not save current player state.")
+		return false
 
 	world_id = selected_world_id
 	world_seed = selected_world_seed
@@ -79,12 +89,18 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 			player.reset_navigation()
 	_update_chunks(Vector2i.ZERO)
 	current_center = Vector2i.ZERO
+	_restore_player_state()
+	_autosave_elapsed = 0.0
 	return true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null:
 		return
+	_autosave_elapsed += delta
+	if _autosave_elapsed >= AUTOSAVE_INTERVAL:
+		_autosave_elapsed = 0.0
+		_save_player_state()
 
 	var center := Vector2i(
 		floori(player.global_position.x / CHUNK_SIZE),
@@ -93,6 +109,43 @@ func _process(_delta: float) -> void:
 	if center != current_center:
 		current_center = center
 		_update_chunks(center)
+
+
+func _player_state_payload() -> Dictionary:
+	if player == null:
+		return {}
+	return {
+		"player_position": [
+			player.global_position.x,
+			player.global_position.y,
+			player.global_position.z
+		]
+	}
+
+
+func _save_player_state() -> bool:
+	if player == null:
+		return false
+	return SaveManager.save_world_state(world_id, world_seed, _player_state_payload())
+
+
+func _restore_player_state() -> void:
+	if player == null:
+		return
+	var state := SaveManager.load_world_state(world_id, world_seed)
+	var position: Variant = state.get("player_position", null)
+	if position is Array and position.size() == 3:
+		player.global_position = Vector3(
+			float(position[0]), float(position[1]), float(position[2])
+		)
+		if player.has_method("reset_navigation"):
+			player.reset_navigation()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		if _world_initialized and player != null:
+			_save_player_state()
 
 
 func _update_chunks(center: Vector2i) -> void:
