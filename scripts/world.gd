@@ -5,6 +5,8 @@ const WORLD_SEED := 20261226
 const CHUNK_SIZE := 16
 const LOAD_RADIUS := 1
 const TERRAIN_HEIGHT := 2.0
+const TERRAIN_AMPLITUDE := 1.4
+const MAX_WALKABLE_STEP := 0.65
 const CHUNK_COUNT := WORLD_SIZE / CHUNK_SIZE
 const MIN_CHUNK := -CHUNK_COUNT / 2
 const MAX_CHUNK := MIN_CHUNK + CHUNK_COUNT - 1
@@ -18,6 +20,7 @@ const NEIGHBORS := [
 ]
 
 var ground_material: StandardMaterial3D
+var terrain_noise: FastNoiseLite
 var chunks_root: Node3D
 var player: Node3D
 var loaded_chunks: Dictionary = {}
@@ -28,6 +31,12 @@ func _ready() -> void:
 	ground_material = StandardMaterial3D.new()
 	ground_material.vertex_color_use_as_albedo = true
 	ground_material.roughness = 1.0
+
+	terrain_noise = FastNoiseLite.new()
+	terrain_noise.seed = WORLD_SEED
+	terrain_noise.frequency = 0.035
+	terrain_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	terrain_noise.fractal_octaves = 3
 
 	chunks_root = Node3D.new()
 	chunks_root.name = "Chunks"
@@ -74,6 +83,22 @@ func _update_chunks(center: Vector2i) -> void:
 			loaded_chunks.erase(key)
 
 
+func _vertex_height(world_x: int, world_z: int) -> float:
+	var noise_value := terrain_noise.get_noise_2d(float(world_x), float(world_z))
+	var distance_from_start := maxf(absf(float(world_x)), absf(float(world_z)))
+	var blend := clampf((distance_from_start - 4.0) / 8.0, 0.0, 1.0)
+	blend = blend * blend * (3.0 - 2.0 * blend)
+	return TERRAIN_HEIGHT + noise_value * TERRAIN_AMPLITUDE * blend
+
+
+func _cell_height(cell: Vector2i) -> float:
+	var h00 := _vertex_height(cell.x, cell.y)
+	var h10 := _vertex_height(cell.x + 1, cell.y)
+	var h01 := _vertex_height(cell.x, cell.y + 1)
+	var h11 := _vertex_height(cell.x + 1, cell.y + 1)
+	return (h00 + h10 + h01 + h11) * 0.25
+
+
 func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -89,31 +114,32 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 			var tint := 0.94 + float(hash_value) * 0.01
 			var grass := Color(0.27 * tint, 0.56 * tint, 0.23 * tint)
 
-			var a := Vector3(x, TERRAIN_HEIGHT, z)
-			var b := Vector3(x, TERRAIN_HEIGHT, z + 1)
-			var c := Vector3(x + 1, TERRAIN_HEIGHT, z + 1)
-			var d := Vector3(x + 1, TERRAIN_HEIGHT, z)
+			var h00 := _vertex_height(world_x, world_z)
+			var h01 := _vertex_height(world_x, world_z + 1)
+			var h11 := _vertex_height(world_x + 1, world_z + 1)
+			var h10 := _vertex_height(world_x + 1, world_z)
+
+			var a := Vector3(x, h00, z)
+			var b := Vector3(x, h01, z + 1)
+			var c := Vector3(x + 1, h11, z + 1)
+			var d := Vector3(x + 1, h10, z)
 			_add_quad(surface, a, b, c, d, Vector3.UP, grass)
 
 			if chunk_x == MIN_CHUNK and x == 0:
 				_add_quad(surface,
-					Vector3(x, 0, z + 1), Vector3(x, TERRAIN_HEIGHT, z + 1),
-					Vector3(x, TERRAIN_HEIGHT, z), Vector3(x, 0, z),
+					Vector3(x, 0, z + 1), b, a, Vector3(x, 0, z),
 					Vector3.LEFT, Color(0.39, 0.25, 0.14))
 			if chunk_x == MAX_CHUNK and x == CHUNK_SIZE - 1:
 				_add_quad(surface,
-					Vector3(x + 1, 0, z), Vector3(x + 1, TERRAIN_HEIGHT, z),
-					Vector3(x + 1, TERRAIN_HEIGHT, z + 1), Vector3(x + 1, 0, z + 1),
+					Vector3(x + 1, 0, z), d, c, Vector3(x + 1, 0, z + 1),
 					Vector3.RIGHT, Color(0.39, 0.25, 0.14))
 			if chunk_z == MIN_CHUNK and z == 0:
 				_add_quad(surface,
-					Vector3(x + 1, 0, z), Vector3(x, 0, z),
-					Vector3(x, TERRAIN_HEIGHT, z), Vector3(x + 1, TERRAIN_HEIGHT, z),
+					Vector3(x + 1, 0, z), Vector3(x, 0, z), a, d,
 					Vector3.FORWARD, Color(0.39, 0.25, 0.14))
 			if chunk_z == MAX_CHUNK and z == CHUNK_SIZE - 1:
 				_add_quad(surface,
-					Vector3(x, 0, z + 1), Vector3(x + 1, 0, z + 1),
-					Vector3(x + 1, TERRAIN_HEIGHT, z + 1), Vector3(x, TERRAIN_HEIGHT, z + 1),
+					Vector3(x, 0, z + 1), Vector3(x + 1, 0, z + 1), c, b,
 					Vector3.BACK, Color(0.39, 0.25, 0.14))
 
 	var chunk_mesh := surface.commit()
@@ -129,19 +155,26 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 	mesh_instance.mesh = chunk_mesh
 	ground.add_child(mesh_instance)
 
+	var heightmap := HeightMapShape3D.new()
+	heightmap.map_width = CHUNK_SIZE + 1
+	heightmap.map_depth = CHUNK_SIZE + 1
+	var height_data := PackedFloat32Array()
+	for z in range(CHUNK_SIZE + 1):
+		for x in range(CHUNK_SIZE + 1):
+			height_data.append(_vertex_height(origin_x + x, origin_z + z))
+	heightmap.map_data = height_data
+
 	var collision := CollisionShape3D.new()
 	collision.name = "CollisionShape3D"
-	var ground_shape := BoxShape3D.new()
-	ground_shape.size = Vector3(CHUNK_SIZE, 0.2, CHUNK_SIZE)
-	collision.shape = ground_shape
-	collision.position = Vector3(CHUNK_SIZE * 0.5, TERRAIN_HEIGHT - 0.1, CHUNK_SIZE * 0.5)
+	collision.shape = heightmap
+	collision.position = Vector3(CHUNK_SIZE * 0.5, 0.0, CHUNK_SIZE * 0.5)
 	ground.add_child(collision)
 
 	for z in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			var cell := Vector2i(origin_x + x, origin_z + z)
 			if _is_obstacle_cell(cell):
-				_create_tree(ground, x, z)
+				_create_tree(ground, x, z, cell)
 
 	return ground
 
@@ -156,7 +189,8 @@ func _is_obstacle_cell(cell: Vector2i) -> bool:
 	return hash_value % 127 == 0
 
 
-func _create_tree(parent: Node3D, local_x: int, local_z: int) -> void:
+func _create_tree(parent: Node3D, local_x: int, local_z: int, world_cell: Vector2i) -> void:
+	var base_height := _cell_height(world_cell)
 	var tree := StaticBody3D.new()
 	tree.name = "Obstacle_%d_%d" % [local_x, local_z]
 	tree.position = Vector3(local_x + 0.5, 0, local_z + 0.5)
@@ -173,7 +207,7 @@ func _create_tree(parent: Node3D, local_x: int, local_z: int) -> void:
 	var trunk := MeshInstance3D.new()
 	trunk.name = "Trunk"
 	trunk.mesh = trunk_mesh
-	trunk.position.y = TERRAIN_HEIGHT + 1.2
+	trunk.position.y = base_height + 1.2
 	tree.add_child(trunk)
 
 	var trunk_shape := CylinderShape3D.new()
@@ -182,7 +216,7 @@ func _create_tree(parent: Node3D, local_x: int, local_z: int) -> void:
 	var collision := CollisionShape3D.new()
 	collision.name = "CollisionShape3D"
 	collision.shape = trunk_shape
-	collision.position.y = TERRAIN_HEIGHT + 1.2
+	collision.position.y = base_height + 1.2
 	tree.add_child(collision)
 
 	var crown_mesh := SphereMesh.new()
@@ -196,7 +230,7 @@ func _create_tree(parent: Node3D, local_x: int, local_z: int) -> void:
 	var crown := MeshInstance3D.new()
 	crown.name = "Crown"
 	crown.mesh = crown_mesh
-	crown.position.y = TERRAIN_HEIGHT + 2.9
+	crown.position.y = base_height + 2.9
 	tree.add_child(crown)
 
 
@@ -235,6 +269,8 @@ func find_path(from_position: Vector3, to_position: Vector3) -> PackedVector3Arr
 		for offset in NEIGHBORS:
 			var next: Vector2i = current + offset
 			if not _is_inside_world(next) or _is_obstacle_cell(next) or closed.has(next):
+				continue
+			if absf(_cell_height(next) - _cell_height(current)) > MAX_WALKABLE_STEP:
 				continue
 
 			var diagonal: bool = offset.x != 0 and offset.y != 0
@@ -307,10 +343,10 @@ func _reconstruct_path(
 	var result := PackedVector3Array()
 	for index in range(1, cells.size()):
 		var cell := cells[index]
-		result.append(Vector3(cell.x + 0.5, TERRAIN_HEIGHT, cell.y + 0.5))
+		result.append(Vector3(cell.x + 0.5, _cell_height(cell), cell.y + 0.5))
 
 	if result.is_empty() or Vector2(result[-1].x, result[-1].z).distance_to(Vector2(final_position.x, final_position.z)) > 0.2:
-		result.append(Vector3(final_position.x, TERRAIN_HEIGHT, final_position.z))
+		result.append(Vector3(final_position.x, final_position.y, final_position.z))
 	return result
 
 
@@ -358,11 +394,13 @@ func _add_quad(
 	b: Vector3,
 	c: Vector3,
 	d: Vector3,
-	normal: Vector3,
+	_normal: Vector3,
 	color: Color
 ) -> void:
-	_add_triangle(surface, a, b, c, normal, color)
-	_add_triangle(surface, a, c, d, normal, color)
+	var first_normal := (b - a).cross(c - a).normalized()
+	var second_normal := (c - a).cross(d - a).normalized()
+	_add_triangle(surface, a, b, c, first_normal, color)
+	_add_triangle(surface, a, c, d, second_normal, color)
 
 
 func _add_triangle(
