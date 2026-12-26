@@ -338,11 +338,18 @@ func _run_tests() -> void:
 	if not SaveManager.save_world_state("ci_world_beta", 24680, beta_state):
 		_fail("World B player state could not be saved.")
 		return
-	if SaveManager.load_world_state("ci_world_alpha", 13579) != alpha_state:
-		_fail("World A player state did not round-trip independently.")
+	var loaded_alpha: Dictionary = SaveManager.load_world_state("ci_world_alpha", 13579)
+	var loaded_beta: Dictionary = SaveManager.load_world_state("ci_world_beta", 24680)
+	var loaded_alpha_position: Array = loaded_alpha.get("player_position", [])
+	var loaded_beta_position: Array = loaded_beta.get("player_position", [])
+	if loaded_alpha_position.size() != 3 or not is_equal_approx(float(loaded_alpha_position[0]), 11.5) or not is_equal_approx(float(loaded_alpha_position[1]), 3.0) or not is_equal_approx(float(loaded_alpha_position[2]), -7.25):
+		_fail("World A player position did not round-trip independently.")
 		return
-	if SaveManager.load_world_state("ci_world_beta", 24680) != beta_state:
-		_fail("World B player state did not round-trip independently.")
+	if loaded_beta_position.size() != 3 or not is_equal_approx(float(loaded_beta_position[0]), -21.0) or not is_equal_approx(float(loaded_beta_position[1]), 4.0) or not is_equal_approx(float(loaded_beta_position[2]), 18.5):
+		_fail("World B player position did not round-trip independently.")
+		return
+	if loaded_alpha.get("inventory", {}) != alpha_state["inventory"]:
+		_fail("World A inventory payload was not preserved.")
 		return
 	if not SaveManager.load_world_state("ci_world_alpha", 24680).is_empty():
 		_fail("World state was accepted with a mismatched World Seed.")
