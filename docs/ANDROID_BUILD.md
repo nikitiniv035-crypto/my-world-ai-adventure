@@ -11,7 +11,7 @@
 - Display name: `MY WORLD — AI ADVENTURE`.
 - Version: `0.1.0`, version code `1`.
 - ABI: только `arm64-v8a` (целевой смартфон Xiaomi 14T использует ARM64).
-- Minimum/target SDK: используются значения встроенного Android debug template Godot 4.3, поскольку в режиме prebuilt APK эти параметры нельзя переопределять через Gradle-only опции. Фактические значения проверяются через `aapt` после экспорта.
+- Minimum SDK: 21; target SDK: 34 (значения встроенного Android debug template Godot 4.3, подтверждены `aapt`).
 - Renderer: Compatibility / OpenGL ES.
 - ETC2/ASTC texture import is enabled for Android compatibility; new/changed textures are imported using mobile-friendly compression.
 - Network permission: выключено до появления сетевой функции.
