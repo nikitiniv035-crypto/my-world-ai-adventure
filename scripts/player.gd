@@ -61,6 +61,12 @@ func get_screen_interaction_target(point: Vector2) -> Dictionary:
 		return {"kind": "tree", "tree_cell": collider.get_meta("tree_cell", Vector2i.ZERO)}
 	if collider is Node and collider.is_in_group("terrain_ground"):
 		return {"kind": "ground", "position": hit.get("position", Vector3.ZERO)}
+	if collider is Node and collider.is_in_group("interactable_object"):
+		return {
+			"kind": "building",
+			"interaction_id": String(collider.get_meta("interaction_id", "")),
+			"object_name": collider.name
+		}
 	return {"kind": "object", "collider": collider}
 
 
