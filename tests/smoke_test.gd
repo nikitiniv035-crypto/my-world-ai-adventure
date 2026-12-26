@@ -331,6 +331,8 @@ func _run_tests() -> void:
 		return
 
 	# Verify that the actual Player inventory model participates in world-state save/restore.
+	var runtime_world_id := main_scene.world_id
+	var runtime_world_seed := main_scene.world_seed
 	var runtime_inventory = InventoryScript.new(3, {"wood": 10, "stone": 5})
 	if runtime_inventory.add_item("wood", 7) != 0:
 		_fail("Runtime inventory setup could not add wood.")
@@ -505,7 +507,7 @@ func _run_tests() -> void:
 		return
 
 	# A world with no prior player_state must not inherit another world's inventory.
-	if main_scene.activate_world("ci_smoke_test", 20261226) == false:
+	if main_scene.activate_world(runtime_world_id, runtime_world_seed) == false:
 		_fail("Runtime could not return to the original smoke-test world.")
 		return
 	player = main_scene.get_node_or_null("Player") as CharacterBody3D
