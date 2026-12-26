@@ -77,6 +77,21 @@ func _run_tests() -> void:
 	if not _check_chunk_contents(chunks):
 		return
 
+	var village := main_scene.get_node_or_null("Village") as Node3D
+	if village == null or village.get_child_count() < 10:
+		_fail("Village builder did not create the expected roads, six buildings and central well.")
+		return
+	for required_building in ["House_NorthWest", "House_North", "Workshop", "House_SouthWest", "Storehouse", "House_South", "VillageWell"]:
+		if village.get_node_or_null(String(required_building)) == null:
+			_fail("Village structure is missing: %s." % String(required_building))
+			return
+	if not main_scene._is_village_building_cell(Vector2i(-11, -11)):
+		_fail("Village building footprint is missing from pathfinding obstacle data.")
+		return
+	if absf(main_scene._vertex_height(20, 0) - 2.0) > 0.001:
+		_fail("The village build area must use a stable flat terrain baseline.")
+		return
+
 	var min_terrain_height := 999.0
 	var max_terrain_height := -999.0
 	for z in range(-16, 33):
