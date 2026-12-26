@@ -54,6 +54,34 @@ func _ready() -> void:
 	current_center = Vector2i.ZERO
 
 
+func activate_world(selected_world_id: String, selected_world_seed: int) -> bool:
+	if selected_world_id.is_empty() or selected_world_seed < 0:
+		return false
+	if selected_world_id == world_id and selected_world_seed == world_seed:
+		return true
+
+	world_id = selected_world_id
+	world_seed = selected_world_seed
+	height_overrides.clear()
+	placed_blocks.clear()
+	removed_obstacles.clear()
+	terrain_noise.seed = world_seed
+	for chunk in chunks_root.get_children():
+		chunks_root.remove_child(chunk)
+		chunk.queue_free()
+	loaded_chunks.clear()
+	current_center = Vector2i(99999, 99999)
+	if not _load_world_delta():
+		return false
+	if player != null:
+		player.global_position = Vector3(0, 3, 0)
+		if player.has_method("reset_navigation"):
+			player.reset_navigation()
+	_update_chunks(Vector2i.ZERO)
+	current_center = Vector2i.ZERO
+	return true
+
+
 func _process(_delta: float) -> void:
 	if player == null:
 		return

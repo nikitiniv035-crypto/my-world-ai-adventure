@@ -5,6 +5,10 @@ func _initialize() -> void:
 
 
 func _run_tests() -> void:
+	for save_path in ["user://profile/profile.json", "user://worlds/index.json"]:
+		if FileAccess.file_exists(save_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
 		_fail("Main scene could not be loaded.")
@@ -16,6 +20,10 @@ func _run_tests() -> void:
 	await process_frame
 	await process_frame
 
+	var picker := main_scene.get_node_or_null("WorldPicker")
+	if picker == null or picker.get_node_or_null("WorldPickerPanel/WorldList") == null:
+		_fail("World selection interface was not created.")
+		return
 	var chunks := main_scene.get_node_or_null("Chunks") as Node3D
 	if chunks == null:
 		_fail("World did not create the Chunks container.")
@@ -305,14 +313,23 @@ func _run_tests() -> void:
 		_fail("World registry accepted an unsafe world ID.")
 		return
 	var registered_worlds: Array[Dictionary] = SaveManager.list_worlds()
-	if registered_worlds.size() != 2:
+	if registered_worlds.size() != 3:
 		_fail("World registry did not return both independent worlds.")
 		return
 	var seed_by_id := {}
 	for entry in registered_worlds:
 		seed_by_id[String(entry["world_id"])] = int(entry["world_seed"])
-	if int(seed_by_id.get("ci_world_alpha", -1)) != 13579 or int(seed_by_id.get("ci_world_beta", -1)) != 24680:
+	if int(seed_by_id.get("ci_world_alpha", -1)) != 13579 or int(seed_by_id.get("ci_world_beta", -1)) != 24680 or not seed_by_id.has("world_default"):
 		_fail("World registry did not preserve each world's unique seed.")
+		return
+	if not main_scene.activate_world("ci_world_beta", 24680):
+		_fail("Runtime could not activate a selected independent world.")
+		return
+	if main_scene.world_id != "ci_world_beta" or main_scene.world_seed != 24680:
+		_fail("Runtime did not apply the selected world's identity and seed.")
+		return
+	if main_scene.activate_world("ci_world_alpha", 13579) == false or main_scene.world_id != "ci_world_alpha":
+		_fail("Runtime could not switch between independent worlds.")
 		return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://profile/profile.json"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://worlds/index.json"))
