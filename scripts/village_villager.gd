@@ -1,0 +1,154 @@
+extends CharacterBody3D
+class_name VillageVillager
+
+@export var npc_id := ""
+@export var display_name := "Житель"
+@export var role := "Житель"
+@export var dialogue_lines: PackedStringArray = []
+@export var body_color := Color(0.35, 0.48, 0.62)
+@export var patrol_points: Array[Vector3] = []
+@export var move_speed := 1.15
+
+var _patrol_index := 0
+var _wait_timer := 0.0
+var _animation_time := 0.0
+var _visual: Node3D
+var _left_arm: Node3D
+var _right_arm: Node3D
+var _dialogue_index := 0
+
+
+func _ready() -> void:
+	add_to_group("villager_npc")
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.32
+	shape.height = 1.7
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	collision.position.y = 0.85
+	add_child(collision)
+	_build_character_model()
+
+
+func _build_character_model() -> void:
+	_visual = Node3D.new()
+	_visual.name = "Visual"
+	_visual.position.y = 0.9
+	add_child(_visual)
+
+	var clothes := _make_material(body_color)
+	var skin := _make_material(Color(0.78, 0.59, 0.43))
+	var trousers := _make_material(Color(0.20, 0.24, 0.29))
+	var hair := _make_material(Color(0.19, 0.14, 0.11))
+
+	_add_box(_visual, "Torso", Vector3(0.62, 0.78, 0.34), Vector3(0, 0.02, 0), clothes)
+	_add_sphere(_visual, "Head", 0.25, Vector3(0, 0.63, 0), skin)
+	_add_sphere(_visual, "Hair", 0.255, Vector3(0, 0.77, -0.035), hair)
+	_add_box(_visual, "LeftLeg", Vector3(0.22, 0.72, 0.25), Vector3(-0.17, -0.68, 0), trousers)
+	_add_box(_visual, "RightLeg", Vector3(0.22, 0.72, 0.25), Vector3(0.17, -0.68, 0), trousers)
+
+	_left_arm = Node3D.new()
+	_left_arm.position = Vector3(-0.39, 0.27, 0)
+	_visual.add_child(_left_arm)
+	_add_box(_left_arm, "Arm", Vector3(0.18, 0.65, 0.2), Vector3(0, -0.25, 0), clothes)
+	_add_sphere(_left_arm, "Hand", 0.105, Vector3(0, -0.59, 0), skin)
+
+	_right_arm = Node3D.new()
+	_right_arm.position = Vector3(0.39, 0.27, 0)
+	_visual.add_child(_right_arm)
+	_add_box(_right_arm, "Arm", Vector3(0.18, 0.65, 0.2), Vector3(0, -0.25, 0), clothes)
+	_add_sphere(_right_arm, "Hand", 0.105, Vector3(0, -0.59, 0), skin)
+
+	var name_tag := Label3D.new()
+	name_tag.name = "NameTag"
+	name_tag.text = display_name
+	name_tag.position = Vector3(0, 1.25, 0)
+	name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	name_tag.font_size = 32
+	name_tag.outline_size = 6
+	_visual.add_child(name_tag)
+
+
+func _make_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	return material
+
+
+func _add_box(parent: Node3D, node_name: String, size: Vector3, offset: Vector3, material: Material) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.position = offset
+	parent.add_child(instance)
+
+
+func _add_sphere(parent: Node3D, node_name: String, radius: float, offset: Vector3, material: Material) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.position = offset
+	parent.add_child(instance)
+
+
+func get_next_dialogue() -> String:
+	if dialogue_lines.is_empty():
+		return "Здравствуйте."
+	var line := String(dialogue_lines[_dialogue_index % dialogue_lines.size()])
+	_dialogue_index = (_dialogue_index + 1) % dialogue_lines.size()
+	return line
+
+
+func face_position(target: Vector3) -> void:
+	var direction := target - global_position
+	direction.y = 0.0
+	if direction.length_squared() > 0.001:
+		rotation.y = atan2(direction.x, direction.z)
+
+
+func _physics_process(delta: float) -> void:
+	_animation_time += delta
+	if not is_on_floor():
+		velocity.y -= 20.0 * delta
+	else:
+		velocity.y = 0.0
+
+	var moving := false
+	if patrol_points.size() > 1:
+		_wait_timer = maxf(0.0, _wait_timer - delta)
+		if _wait_timer <= 0.0:
+			var target := patrol_points[_patrol_index]
+			var offset := target - global_position
+			offset.y = 0.0
+			if offset.length() < 0.55:
+				_patrol_index = (_patrol_index + 1) % patrol_points.size()
+				_wait_timer = 1.2
+			elif offset.length_squared() > 0.001:
+				var direction := offset.normalized()
+				velocity.x = direction.x * move_speed
+				velocity.z = direction.z * move_speed
+				rotation.y = atan2(direction.x, direction.z)
+				moving = true
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, move_speed * 3.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, move_speed * 3.0 * delta)
+
+	if not moving:
+		velocity.x = move_toward(velocity.x, 0.0, move_speed * 3.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, move_speed * 3.0 * delta)
+
+	move_and_slide()
+	if _visual != null:
+		_visual.position.y = 0.9 + sin(_animation_time * (5.0 if moving else 1.8)) * (0.025 if moving else 0.012)
+	if _left_arm != null and _right_arm != null:
+		var swing := sin(_animation_time * 6.0) * (0.42 if moving else 0.045)
+		_left_arm.rotation.x = swing
+		_right_arm.rotation.x = -swing
