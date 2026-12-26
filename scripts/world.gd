@@ -1,6 +1,7 @@
 extends Node3D
 
 const SaveManager = preload("res://scripts/game_save_manager.gd")
+const VillageBuilderScript = preload("res://scripts/village_builder.gd")
 
 const WORLD_SIZE := 256
 @export var world_seed: int = 20261226
@@ -30,6 +31,7 @@ const NEIGHBORS := [
 var ground_material: StandardMaterial3D
 var terrain_noise: FastNoiseLite
 var chunks_root: Node3D
+var village_root: Node3D
 var player: Node3D
 var loaded_chunks: Dictionary = {}
 var current_center := Vector2i(99999, 99999)
@@ -57,6 +59,7 @@ func _ready() -> void:
 
 	_update_chunks(Vector2i.ZERO)
 	current_center = Vector2i.ZERO
+	_rebuild_village()
 	_world_initialized = true
 	_restore_player_state()
 
@@ -91,6 +94,7 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 			player.reset_inventory_state()
 	_update_chunks(Vector2i.ZERO)
 	current_center = Vector2i.ZERO
+	_rebuild_village()
 	_restore_player_state()
 	_autosave_elapsed = 0.0
 	return true
@@ -178,6 +182,12 @@ func _update_chunks(center: Vector2i) -> void:
 			if is_instance_valid(old_chunk):
 				old_chunk.queue_free()
 			loaded_chunks.erase(key)
+
+
+func _rebuild_village() -> void:
+	if is_instance_valid(village_root):
+		village_root.queue_free()
+	village_root = VillageBuilderScript.build(self)
 
 
 func _vertex_height(world_x: int, world_z: int) -> float:
