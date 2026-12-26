@@ -22,7 +22,8 @@ func _run_tests() -> void:
 		_fail("Expected 9 initial chunks, got %d." % chunks.get_child_count())
 		return
 
-	_check_chunk_contents(chunks)
+	if not _check_chunk_contents(chunks):
+		return
 
 	var player := main_scene.get_node_or_null("Player") as CharacterBody3D
 	if player == null:
@@ -30,6 +31,7 @@ func _run_tests() -> void:
 		return
 
 	player.global_position.x = 16.1
+	await process_frame
 	await process_frame
 	if chunks.get_child_count() != 9:
 		_fail("Expected 9 chunks after crossing a chunk boundary, got %d." % chunks.get_child_count())
@@ -44,29 +46,31 @@ func _run_tests() -> void:
 		_fail("Chunk streaming did not shift to columns 0..2 (actual %s..%s)." % [min_chunk_x, max_chunk_x])
 		return
 
-	_check_chunk_contents(chunks)
+	if not _check_chunk_contents(chunks):
+		return
 	print("SMOKE_TEST_OK: initial 3x3 chunks; streaming shifts 3x3 window; meshes and collisions valid.")
 	quit(0)
 
 
-func _check_chunk_contents(chunks: Node3D) -> void:
+func _check_chunk_contents(chunks: Node3D) -> bool:
 	for chunk in chunks.get_children():
 		if not chunk is StaticBody3D:
 			_fail("A terrain chunk is not a StaticBody3D.")
-			return
+			return false
 
 		var terrain_mesh := chunk.get_node_or_null("TerrainMesh") as MeshInstance3D
 		if terrain_mesh == null or terrain_mesh.mesh == null:
 			_fail("A terrain chunk has no render mesh.")
-			return
+			return false
 		if terrain_mesh.mesh.get_surface_count() != 1:
 			_fail("A terrain chunk must contain exactly one merged mesh surface.")
-			return
+			return false
 
 		var collision := chunk.get_node_or_null("CollisionShape3D") as CollisionShape3D
 		if collision == null or collision.shape == null:
 			_fail("A terrain chunk has no collision shape.")
-			return
+			return false
+	return true
 
 
 func _fail(message: String) -> void:
