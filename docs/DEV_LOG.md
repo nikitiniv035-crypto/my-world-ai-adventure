@@ -1030,3 +1030,11 @@
 - Точная ошибка Godot 4.3: `Cannot infer the type of "is_tap" variable` и `Cannot infer the type of "is_mouse_tap" variable` в `scripts/build_ui.gd` (строки 224 и 240). Причина — тип результата выражения расстояния не выводится компилятором для этих локальных переменных.
 - Исправление: обе переменные объявлены явно как `bool`, commit `c5c827d6cff63bc7b45363642941d0b5b9626c92`.
 - Следующий Godot CI должен подтвердить импорт/parse, camera drag assertions, полный smoke test и отсутствие повторного зависания. Результат пока не получен.
+
+
+### Исправление smoke test: устаревшая ссылка на BuildUI
+
+- Godot validation run №246, ID `51963479382`, commit `b0aa1b00eb8142ff86ede299e630dbed7257ed05` — FAILURE по таймауту 180 секунд.
+- Диагностический лог после маркера `SMOKE_STAGE_ROCK_FREE_PROCESSED` показал точную ошибку: `Invalid call. Nonexistent function '_refresh_inventory_ui' in base 'previously freed'` в `tests/smoke_test.gd:816`. Это не проблема записи JSON: smoke test вызывал UI-объект по устаревшей ссылке после нескольких переключений игровых миров.
+- Исправление: перед проверкой сбора ресурсов тест повторно получает `BuildUI` из активного `main_scene` и явно проверяет валидность ссылки. Commit: `fe669856a6f1d806bdad96fa94c7f09c3712c6a5`.
+- Следующий CI должен подтвердить, что после сбора камня UI обновляется, JSON world delta читается, player state восстанавливается и завершается полный `SMOKE_TEST_OK`. Итог ожидается; причина прежнего зависания установлена и исправление внесено, но пока не подтверждено повторным прогоном.
