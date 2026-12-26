@@ -23,6 +23,24 @@ func configure_item(item_id: String, max_stack: int) -> bool:
 	return true
 
 
+func can_add_item(item_id: String, amount: int) -> bool:
+	if item_id.is_empty() or amount <= 0 or not stack_limits.has(item_id):
+		return false
+	var remaining := amount
+	var limit := int(stack_limits[item_id])
+	for slot in slots:
+		if String(slot.get("item_id", "")) == item_id:
+			remaining -= maxi(0, limit - int(slot.get("amount", 0)))
+			if remaining <= 0:
+				return true
+	for slot in slots:
+		if slot.is_empty():
+			remaining -= limit
+			if remaining <= 0:
+				return true
+	return false
+
+
 func add_item(item_id: String, amount: int) -> int:
 	if not stack_limits.has(item_id) or amount <= 0:
 		return amount
