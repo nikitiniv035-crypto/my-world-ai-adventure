@@ -1,0 +1,122 @@
+name: Android debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop/**
+      - feature/**
+    paths:
+      - "export_presets.cfg"
+      - ".github/workflows/android-debug.yml"
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    name: Export Android ARM64 debug APK (Godot 4.3)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platform-tools" \
+            "build-tools;34.0.0" \
+            "platforms;android-34" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+
+      - name: Install Godot 4.3 editor and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/godot-templates.tpz
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+
+          template_dir="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$template_dir"
+          cp /tmp/godot-templates/templates/android_debug.apk "$template_dir/"
+          cp /tmp/godot-templates/templates/android_release.apk "$template_dir/"
+          cp /tmp/godot-templates/templates/android_source.zip "$template_dir/"
+          printf '4.3.stable\n' > "$template_dir/version.txt"
+
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Create temporary debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/my-world-debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/my-world-debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
+      - name: Import project and export Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot_bin=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          "$godot_bin" --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-android-import.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" /tmp/godot-android-import.log; then
+            echo "Godot import reported an error."
+            exit 1
+          fi
+
+          mkdir -p build
+          "$godot_bin" --headless --path . --export-debug "Android Debug" build/MY_WORLD_AI_ADVENTURE-debug.apk 2>&1 | tee /tmp/godot-android-export.log
+          test -s build/MY_WORLD_AI_ADVENTURE-debug.apk
+          unzip -t build/MY_WORLD_AI_ADVENTURE-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/MY_WORLD_AI_ADVENTURE-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/MY_WORLD_AI_ADVENTURE-debug.apk | grep "package: name='com.myworld.aiadventure'"
+
+      - name: Upload APK and export logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-world-android-debug-apk
+          path: |
+            build/MY_WORLD_AI_ADVENTURE-debug.apk
+            /tmp/godot-android-import.log
+            /tmp/godot-android-export.log
+          if-no-files-found: error
+          retention-days: 30
