@@ -80,10 +80,10 @@ static func _build_house(
 	_add_box(building, "Door", Vector3(1.45, 2.45, 0.12), Vector3(0, 1.23, 3.13), wood_material)
 	_add_box(building, "Window_Left", Vector3(1.0, 1.0, 0.08), Vector3(-1.85, 2.0, 3.16), window_material)
 	_add_box(building, "Window_Right", Vector3(1.0, 1.0, 0.08), Vector3(1.85, 2.0, 3.16), window_material)
-	_add_box(building, "Roof_Left", Vector3(3.55, 0.28, 7.0), Vector3(-1.55, 3.55, 0), roof_material).rotation.z = -0.52
-	_add_box(building, "Roof_Right", Vector3(3.55, 0.28, 7.0), Vector3(1.55, 3.55, 0), roof_material).rotation.z = 0.52
-
-	_add_box(building, "Collision_Back", Vector3(6.0, 3.2, 0.25), Vector3(0, 1.6, -3.0), _material(Color.TRANSPARENT))
+	var roof_left := _add_box(building, "Roof_Left", Vector3(3.55, 0.28, 7.0), Vector3(-1.55, 3.55, 0), roof_material)
+	roof_left.rotation.z = -0.52
+	var roof_right := _add_box(building, "Roof_Right", Vector3(3.55, 0.28, 7.0), Vector3(1.55, 3.55, 0), roof_material)
+	roof_right.rotation.z = 0.52
 	_add_collision_box(building, Vector3(6.0, 3.2, 0.25), Vector3(0, 1.6, -3.0))
 	_add_collision_box(building, Vector3(0.25, 3.2, 6.0), Vector3(-3.0, 1.6, 0))
 	_add_collision_box(building, Vector3(0.25, 3.2, 6.0), Vector3(3.0, 1.6, 0))
