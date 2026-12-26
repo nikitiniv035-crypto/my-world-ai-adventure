@@ -310,7 +310,7 @@
 - Следующий этап: добавить пользовательское сенсорное взаимодействие с блоками (выбор, установка, удаление) и связать его с будущей панелью быстрого доступа.
 
 
-## 2026-12-26 — Сенсорная панель установки и удаления блоков: реализация, CI ожидается
+## 2026-12-26 — Сенсорная панель установки и удаления блоков: PASS
 
 - Рабочая ветка: feature/block-interaction-ui; базовая ветка: develop/prototype-foundation.
 - Базовый коммит: 0278a170d232ff854c0d5bcfb1498a558d1b0950.
@@ -319,5 +319,9 @@
 - В scripts/world.gd размещённые блоки получают metadata placed_block_cell, чтобы удаление работало по физическому попаданию луча, а не по разбору имени узла.
 - scenes/main.tscn подключает BuildUI как отдельный CanvasLayer; панель управления перехватывает собственные касания, не передавая их игровому обработчику.
 - tests/smoke_test.gd дополнен проверкой наличия пяти кнопок и переключения режимов place/wood, remove и move. Общий smoke marker расширен.
-- На момент записи исходники отправлены в GitHub; результат GitHub Actions ещё не получен. Не считать реализацию проверенной до SUCCESS.
+- Подтверждающий GitHub Actions run: https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51902897311 — SUCCESS. Проверенный commit кода: 45b26959f1aafe1f7dca7f0bbe32d8afe4cfc53b; job ID 160470267478; Godot 4.3 stable.
+- Все шаги import/script parsing, запуск основной сцены через Mesa software OpenGL, smoke test и upload logs завершились success. Smoke test подтвердил наличие пяти кнопок и проверил их реальные pressed-сигналы для переключения режимов «Дерево», «Удалить» и «Ходьба».
+- Итоговая строка: SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; atomic height/block/obstacle delta save/load and backup recovery.
+- В runtime нет ERROR:, SCRIPT ERROR, Parse Error или SMOKE_TEST_FAILED. Осталось только предупреждение V-Sync виртуального Xvfb-драйвера.
+- Artifact: godot-validation-logs, ID 17894138516, SHA-256 b9ba2db3074ff65cdb4610f2473ab20f4226bb23f7254451eb9b17a6d18c4edf, хранится до 25.01.2027 05:27:31 UTC.
 - Android APK, реальные сенсорные касания, safe-area/системная навигационная панель и Xiaomi 14T пока не проверялись.

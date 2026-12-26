@@ -50,17 +50,23 @@ func _run_tests() -> void:
 	if action_row == null or action_row.get_child_count() != 5:
 		_fail("Expected five touch interaction buttons.")
 		return
-	build_ui.select_mode("place", "wood")
+	var wood_button := build_ui.action_buttons.get("Дерево") as Button
+	var remove_button := build_ui.action_buttons.get("Удалить") as Button
+	var move_button := build_ui.action_buttons.get("Ходьба") as Button
+	if wood_button == null or remove_button == null or move_button == null:
+		_fail("A required touch interaction button is missing.")
+		return
+	wood_button.emit_signal("pressed")
 	if player.interaction_mode != "place" or player.selected_block_id != "wood":
-		_fail("Build UI did not select wood placement mode.")
+		_fail("Wood button signal did not select wood placement mode.")
 		return
-	build_ui.select_mode("remove", "stone")
+	remove_button.emit_signal("pressed")
 	if player.interaction_mode != "remove":
-		_fail("Build UI did not select block removal mode.")
+		_fail("Remove button signal did not select block removal mode.")
 		return
-	build_ui.select_mode("move", "stone")
+	move_button.emit_signal("pressed")
 	if player.interaction_mode != "move":
-		_fail("Build UI did not restore movement mode.")
+		_fail("Movement button signal did not restore movement mode.")
 		return
 
 	if not main_scene._is_obstacle_cell(Vector2i(4, 0)):
