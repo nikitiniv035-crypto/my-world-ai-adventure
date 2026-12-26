@@ -21,7 +21,7 @@ func _run_tests() -> void:
 	await process_frame
 
 	var picker := main_scene.get_node_or_null("WorldPicker")
-	if picker == null or picker.get_node_or_null("WorldPickerPanel/WorldList") == null:
+	if picker == null or picker.get_node_or_null("WorldPickerPanel/VBoxContainer/WorldList") == null:
 		_fail("World selection interface was not created.")
 		return
 	var chunks := main_scene.get_node_or_null("Chunks") as Node3D
