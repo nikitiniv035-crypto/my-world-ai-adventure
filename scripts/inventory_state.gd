@@ -81,6 +81,8 @@ func count_item(item_id: String) -> int:
 func to_dict() -> Dictionary:
 	return {
 		"schema_version": 1,
+		"slot_count": slots.size(),
+		"stack_limits": stack_limits.duplicate(true),
 		"slots": slots.duplicate(true)
 	}
 
@@ -88,22 +90,46 @@ func to_dict() -> Dictionary:
 func load_dict(data: Dictionary) -> bool:
 	if int(data.get("schema_version", 0)) != 1:
 		return false
-	var incoming: Variant = data.get("slots", null)
-	if not incoming is Array or incoming.size() != slots.size():
+	var incoming_slot_count: Variant = data.get("slot_count", null)
+	var incoming_limits: Variant = data.get("stack_limits", null)
+	var incoming_slots: Variant = data.get("slots", null)
+	if not incoming_slot_count is int or int(incoming_slot_count) < 0:
+		return false
+	if not incoming_limits is Dictionary or not incoming_slots is Array:
+		return false
+	if incoming_slots.size() != int(incoming_slot_count):
 		return false
 
+	var validated_limits: Dictionary = {}
+	for raw_item_id in incoming_limits.keys():
+		var item_id := String(raw_item_id)
+		var raw_limit: Variant = incoming_limits[raw_item_id]
+		if item_id.is_empty() or not (raw_limit is int or raw_limit is float):
+			return false
+		var limit := int(raw_limit)
+		if limit < 1 or float(raw_limit) != float(limit):
+			return false
+		validated_limits[item_id] = limit
+
 	var validated: Array[Dictionary] = []
-	for value in incoming:
+	for value in incoming_slots:
 		if not value is Dictionary:
 			return false
 		if value.is_empty():
 			validated.append({})
 			continue
 		var item_id := String(value.get("item_id", ""))
-		var amount := int(value.get("amount", 0))
-		if not stack_limits.has(item_id) or amount < 1 or amount > int(stack_limits[item_id]):
+		var raw_amount: Variant = value.get("amount", null)
+		if not (raw_amount is int or raw_amount is float):
+			return false
+		var amount := int(raw_amount)
+		if float(raw_amount) != float(amount):
+			return false
+		if not validated_limits.has(item_id) or amount < 1 or amount > int(validated_limits[item_id]):
 			return false
 		validated.append({"item_id": item_id, "amount": amount})
 
+	# Commit only after the complete snapshot has passed validation.
+	stack_limits = validated_limits
 	slots = validated
 	return true
