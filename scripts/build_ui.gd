@@ -194,7 +194,11 @@ func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 22)
 	context_content.add_child(title)
-	if kind == "tree":
+	if kind == "building":
+		var inspect_building := _make_button("Осмотреть", 58)
+		inspect_building.pressed.connect(_inspect_village_object.bind(target))
+		context_content.add_child(inspect_building)
+	elif kind == "tree":
 		var chop := _make_button("Срубить дерево", 68)
 		chop.pressed.connect(_perform_tree_action.bind(target))
 		context_content.add_child(chop)
@@ -215,6 +219,17 @@ func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 	close_button.pressed.connect(func(): context_panel.hide())
 	context_content.add_child(close_button)
 	context_panel.show()
+
+
+func _inspect_village_object(target: Dictionary) -> void:
+	var world := get_parent()
+	var interaction_id := String(target.get("interaction_id", ""))
+	var info: Dictionary = world.get_village_object_info(interaction_id) if world.has_method("get_village_object_info") else {}
+	if info.is_empty():
+		status_label.text = "Информация об объекте недоступна"
+	else:
+		status_label.text = "%s: %s" % [String(info.get("title", "Объект")), String(info.get("description", ""))]
+	context_panel.hide()
 
 
 func _perform_tree_action(target: Dictionary) -> void:
