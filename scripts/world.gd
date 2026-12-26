@@ -22,6 +22,7 @@ var placed_blocks: Dictionary = {}
 var removed_obstacles: Dictionary = {}
 var removed_resources: Dictionary = {}
 var npc_states: Dictionary = {}
+var village_object_states: Dictionary = {}
 
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0),
@@ -82,6 +83,7 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 	removed_obstacles.clear()
 	removed_resources.clear()
 	npc_states.clear()
+	village_object_states.clear()
 	terrain_noise.seed = world_seed
 	for chunk in chunks_root.get_children():
 		chunks_root.remove_child(chunk)
@@ -350,7 +352,8 @@ func _load_world_delta() -> bool:
 	var removed: Variant = data.get("removed_obstacles", {})
 	var resources: Variant = data.get("removed_resources", {})
 	var saved_npcs: Variant = data.get("npc_states", {})
-	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary or not resources is Dictionary or not saved_npcs is Dictionary:
+	var saved_objects: Variant = data.get("village_object_states", {})
+	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary or not resources is Dictionary or not saved_npcs is Dictionary or not saved_objects is Dictionary:
 		push_error("WORLD_DELTA_LOAD_FAILED: delta sections must be objects.")
 		return false
 
@@ -359,6 +362,7 @@ func _load_world_delta() -> bool:
 	removed_obstacles = removed
 	removed_resources = resources
 	npc_states = saved_npcs
+	village_object_states = saved_objects
 	return true
 
 
@@ -377,7 +381,8 @@ func _save_world_delta() -> bool:
 		"placed_blocks": placed_blocks,
 		"removed_obstacles": removed_obstacles,
 		"removed_resources": removed_resources,
-		"npc_states": npc_states
+		"npc_states": npc_states,
+		"village_object_states": village_object_states
 	}
 	var content := JSON.stringify(data, "\t")
 	var temporary_path := path + ".tmp"
@@ -539,6 +544,27 @@ func get_village_object_info(interaction_id: String) -> Dictionary:
 	}
 	var value: Variant = records.get(interaction_id, null)
 	return value.duplicate(true) if value is Dictionary else {}
+
+
+
+func get_village_object_state(object_id: String) -> Dictionary:
+	var value: Variant = village_object_states.get(object_id, {})
+	return value.duplicate(true) if value is Dictionary else {}
+
+
+func save_village_object_state(object_id: String, state: Dictionary) -> bool:
+	if object_id.is_empty() or object_id.length() > 64:
+		return false
+	var had_previous := village_object_states.has(object_id)
+	var previous: Variant = village_object_states.get(object_id, null)
+	village_object_states[object_id] = state.duplicate(true)
+	if not _save_world_delta():
+		if had_previous:
+			village_object_states[object_id] = previous
+		else:
+			village_object_states.erase(object_id)
+		return false
+	return true
 
 
 func _is_village_building_cell(cell: Vector2i) -> bool:
