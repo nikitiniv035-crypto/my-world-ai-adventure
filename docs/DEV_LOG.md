@@ -1022,3 +1022,11 @@
 - Android workflow run №55 (`51963379033`) для commit `639e428...` завершился SUCCESS: APK export выполнен, но это не runtime-проверка игры и не тест камеры. Android run №60 для commit `d5bebb4...` и более поздние Godot runs ещё ожидают результатов.
 - На момент записи актуальный commit ветки: `d5bebb4e44b5c460a8dd6a96804c1c6845fdf563`. Следующие коммиты документации должны сохранить все незавершённые CI статусы; не считать Godot smoke test успешным до полного `SMOKE_TEST_OK`.
 - APK не устанавливать. Временная подпись остаётся несовместимой с установленной сборкой. Xiaomi 14T физически не проверялся.
+
+
+### Исправление GDScript после проверки drag-жестов
+
+- Godot validation run №252, ID `51963703767`, commit `d5bebb4e44b5c460a8dd6a96804c1c6845fdf563` — FAILURE на import/parse.
+- Точная ошибка Godot 4.3: `Cannot infer the type of "is_tap" variable` и `Cannot infer the type of "is_mouse_tap" variable` в `scripts/build_ui.gd` (строки 224 и 240). Причина — тип результата выражения расстояния не выводится компилятором для этих локальных переменных.
+- Исправление: обе переменные объявлены явно как `bool`, commit `c5c827d6cff63bc7b45363642941d0b5b9626c92`.
+- Следующий Godot CI должен подтвердить импорт/parse, camera drag assertions, полный smoke test и отсутствие повторного зависания. Результат пока не получен.
