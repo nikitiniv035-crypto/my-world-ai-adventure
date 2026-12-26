@@ -98,6 +98,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          grep -q '^textures/vram_compression/import_etc2_astc=true
+          "$godot_bin" --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-android-import.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" /tmp/godot-android-import.log; then
+            echo "Godot import reported an error."
+            exit 1
+          fi
+
+          mkdir -p build
+          "$godot_bin" --headless --path . --export-debug "Android Debug" build/MY_WORLD_AI_ADVENTURE-debug.apk 2>&1 | tee /tmp/godot-android-export.log
+          test -s build/MY_WORLD_AI_ADVENTURE-debug.apk
+          unzip -t build/MY_WORLD_AI_ADVENTURE-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose build/MY_WORLD_AI_ADVENTURE-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging build/MY_WORLD_AI_ADVENTURE-debug.apk | grep "package: name='com.myworld.aiadventure'"
+
+      - name: Upload APK and export logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-world-android-debug-apk
+          path: |
+            build/MY_WORLD_AI_ADVENTURE-debug.apk
+            /tmp/godot-android-import.log
+            /tmp/godot-android-export.log
+          if-no-files-found: error
+          retention-days: 30
+ project.godot
           godot_bin=/tmp/godot/Godot_v4.3-stable_linux.x86_64
           "$godot_bin" --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-android-import.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error" /tmp/godot-android-import.log; then
