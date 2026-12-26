@@ -329,6 +329,28 @@ func _run_tests() -> void:
 	if int(seed_by_id.get("ci_world_alpha", -1)) != 13579 or int(seed_by_id.get("ci_world_beta", -1)) != 24680 or not seed_by_id.has("world_default"):
 		_fail("World registry did not preserve each world's unique seed.")
 		return
+
+	var alpha_state := {"player_position": [11.5, 3.0, -7.25], "inventory": {"schema_version": 1, "slots": []}}
+	var beta_state := {"player_position": [-21.0, 4.0, 18.5]}
+	if not SaveManager.save_world_state("ci_world_alpha", 13579, alpha_state):
+		_fail("World A player state could not be saved.")
+		return
+	if not SaveManager.save_world_state("ci_world_beta", 24680, beta_state):
+		_fail("World B player state could not be saved.")
+		return
+	if SaveManager.load_world_state("ci_world_alpha", 13579) != alpha_state:
+		_fail("World A player state did not round-trip independently.")
+		return
+	if SaveManager.load_world_state("ci_world_beta", 24680) != beta_state:
+		_fail("World B player state did not round-trip independently.")
+		return
+	if not SaveManager.load_world_state("ci_world_alpha", 24680).is_empty():
+		_fail("World state was accepted with a mismatched World Seed.")
+		return
+	if SaveManager.save_world_state("../escape", 1, alpha_state):
+		_fail("World state accepted an unsafe world ID.")
+		return
+
 	if not main_scene.activate_world("ci_world_beta", 24680):
 		_fail("Runtime could not activate a selected independent world.")
 		return
@@ -347,7 +369,7 @@ func _run_tests() -> void:
 	if FileAccess.file_exists(temporary_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic world delta recovery; profile round-trip; world registry; default world creation; runtime world switching with independent seeds.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic world delta recovery; profile round-trip; world registry; default world creation; runtime world switching with independent seeds; isolated per-world player state persistence and seed validation.")
 	quit(0)
 
 
