@@ -146,13 +146,59 @@ func _run_tests() -> void:
 	if absf(main_scene._vertex_height(edited_vertex.x, edited_vertex.y) - saved_height) > 0.001:
 		_fail("Recovered terrain height override does not match the saved value.")
 		return
+
+	var block_cell := Vector3i(edited_vertex.x, ceili(main_scene._cell_height(edited_vertex)), edited_vertex.y)
+	if not main_scene.place_block(block_cell, "stone"):
+		_fail("Block placement could not be saved.")
+		return
+	if not main_scene._is_obstacle_cell(edited_vertex):
+		_fail("Placed block is not treated as a navigation obstacle.")
+		return
+	if not main_scene.remove_obstacle(Vector2i(4, 0)):
+		_fail("Generated tree could not be removed and saved.")
+		return
+
+	main_scene.height_overrides.clear()
+	main_scene.placed_blocks.clear()
+	main_scene.removed_obstacles.clear()
+	if not main_scene._load_world_delta():
+		_fail("Block and obstacle deltas could not be loaded.")
+		return
+	if not main_scene.placed_blocks.has(main_scene._block_key(block_cell)):
+		_fail("Placed block was not restored from the world delta.")
+		return
+	if not main_scene.removed_obstacles.has(main_scene._obstacle_key(Vector2i(4, 0))):
+		_fail("Removed obstacle was not restored from the world delta.")
+		return
+
+	main_scene._rebuild_loaded_chunks()
+	var origin_chunk: Node3D
+	for chunk in chunks.get_children():
+		if chunk.position == Vector3.ZERO:
+			origin_chunk = chunk
+			break
+	if origin_chunk == null:
+		_fail("Origin chunk was not rebuilt after loading block deltas.")
+		return
+	if origin_chunk.get_node_or_null("PlacedBlock_%d_%d_%d" % [block_cell.x, block_cell.y, block_cell.z]) == null:
+		_fail("Restored placed block is not rendered in the chunk.")
+		return
+	if origin_chunk.get_node_or_null("Obstacle_4_0") != null:
+		_fail("Removed tree reappeared after loading world deltas.")
+		return
+	if not main_scene.remove_block(block_cell):
+		_fail("Placed block could not be removed and saved.")
+		return
+	if main_scene._is_obstacle_cell(edited_vertex):
+		_fail("Removed block still blocks navigation.")
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	if FileAccess.file_exists(backup_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
 	if FileAccess.file_exists(temporary_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded rolling terrain; heightmap collision; tree collision; A* detour; player movement; atomic world delta save/load and backup recovery.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; atomic height/block/obstacle delta save/load and backup recovery.")
 	quit(0)
 
 
