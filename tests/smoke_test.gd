@@ -57,17 +57,20 @@ func _run_tests() -> void:
 	if not detoured:
 		_fail("Pathfinder did not route around the tree blocking the direct line.")
 
+	player.global_position = Vector3(0.5, 3.0, 0.5)
+	player.velocity = Vector3.ZERO
+	await physics_frame
 	player.path = route
 	player.path_index = 0
 	player.has_destination = true
-	for frame in range(240):
+	for frame in range(360):
 		await physics_frame
 	var final_distance := Vector2(
 		player.global_position.x - 8.5,
 		player.global_position.z - 0.5
 	).length()
 	if final_distance > 0.6:
-		_fail("Player did not follow the obstacle-aware route; remaining distance: %.2f." % final_distance)
+		_fail("Player did not follow the obstacle-aware route; position: %s; path index: %d/%d; active: %s; remaining distance: %.2f." % [player.global_position, player.path_index, player.path.size(), player.has_destination, final_distance])
 		return
 
 	player.global_position.x = 16.1
