@@ -194,7 +194,12 @@ func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 22)
 	context_content.add_child(title)
-	if kind == "npc":
+	if kind == "rock":
+		title.text = "Камень"
+		var collect_button := _make_button("Подобрать камень", 64)
+		collect_button.pressed.connect(_collect_rock.bind(target))
+		context_content.add_child(collect_button)
+	elif kind == "npc":
 		title.text = "%s — %s" % [String(target.get("display_name", "Житель")), String(target.get("role", "Житель"))]
 		var talk_button := _make_button("Поговорить", 64)
 		talk_button.pressed.connect(_talk_to_villager.bind(target))
@@ -224,6 +229,13 @@ func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 	close_button.pressed.connect(func(): context_panel.hide())
 	context_content.add_child(close_button)
 	context_panel.show()
+
+
+func _collect_rock(target: Dictionary) -> void:
+	var resource_id := String(target.get("resource_id", ""))
+	var success: bool = player.interact_with_rock(resource_id)
+	status_label.text = player.last_interaction_message if not player.last_interaction_message.is_empty() else ("Камень подобран" if success else "Не удалось подобрать камень")
+	context_panel.hide()
 
 
 func _talk_to_villager(target: Dictionary) -> void:
