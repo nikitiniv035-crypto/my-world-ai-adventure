@@ -114,13 +114,16 @@ func _process(delta: float) -> void:
 func _player_state_payload() -> Dictionary:
 	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
 		return {}
-	return {
+	var state := {
 		"player_position": [
 			player.global_position.x,
 			player.global_position.y,
 			player.global_position.z
 		]
 	}
+	if player.inventory_state != null and player.inventory_state.has_method("to_dict"):
+		state["inventory"] = player.inventory_state.to_dict()
+	return state
 
 
 func _save_player_state() -> bool:
@@ -140,6 +143,10 @@ func _restore_player_state() -> void:
 		)
 		if player.has_method("reset_navigation"):
 			player.reset_navigation()
+	var inventory_data: Variant = state.get("inventory", null)
+	if inventory_data is Dictionary and player.inventory_state != null and player.inventory_state.has_method("load_dict"):
+		if not player.inventory_state.load_dict(inventory_data):
+			push_warning("PLAYER_INVENTORY_RESTORE_REJECTED: saved inventory does not match the active inventory configuration.")
 
 
 func _notification(what: int) -> void:
