@@ -198,6 +198,15 @@ func _world_delta_path() -> String:
 
 func _load_world_delta() -> bool:
 	var path := _world_delta_path()
+	var backup_path := path + ".bak"
+	if not FileAccess.file_exists(path) and FileAccess.file_exists(backup_path):
+		var restore_error := DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(backup_path),
+			ProjectSettings.globalize_path(path)
+		)
+		if restore_error != OK:
+			push_error("WORLD_DELTA_RECOVERY_FAILED: %s" % error_string(restore_error))
+			return false
 	if not FileAccess.file_exists(path):
 		return true
 
@@ -247,8 +256,44 @@ func _save_world_delta() -> bool:
 		push_error("WORLD_DELTA_SAVE_FAILED: could not open %s" % path)
 		return false
 
-	file.store_string(JSON.stringify(data, "\t"))
-	file.close()
+	var content := JSON.stringify(data, "\t")
+	var temporary_path := path + ".tmp"
+	var backup_path := path + ".bak"
+	var temporary_file := FileAccess.open(temporary_path, FileAccess.WRITE)
+	if temporary_file == null:
+		push_error("WORLD_DELTA_SAVE_FAILED: could not open temporary file.")
+		return false
+	temporary_file.store_string(content)
+	temporary_file.flush()
+	temporary_file.close()
+
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(backup_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
+		var backup_error := DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(path),
+			ProjectSettings.globalize_path(backup_path)
+		)
+		if backup_error != OK:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
+			push_error("WORLD_DELTA_SAVE_FAILED: could not create backup (%s)." % error_string(backup_error))
+			return false
+
+	var promote_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(temporary_path),
+		ProjectSettings.globalize_path(path)
+	)
+	if promote_error != OK:
+		if FileAccess.file_exists(backup_path):
+			DirAccess.rename_absolute(
+				ProjectSettings.globalize_path(backup_path),
+				ProjectSettings.globalize_path(path)
+			)
+		push_error("WORLD_DELTA_SAVE_FAILED: could not promote temporary file (%s)." % error_string(promote_error))
+		return false
+
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
 	return true
 
 
