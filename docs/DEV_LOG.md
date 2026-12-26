@@ -109,3 +109,14 @@
 - Проверка коммита с актуальными нормалями: GitHub Actions run https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51899674083 — success. Godot 4.3 импортировал проект, разобрал скрипты и запустил основную сцену через Mesa software OpenGL; в логе нет ERROR/SCRIPT ERROR/Parse Error. Есть только предупреждение о V-Sync в виртуальном дисплее.
 - В CI добавлены строгая проверка логов на ошибки и загрузка логов в artifact на 30 дней; коммит workflow 40c3fe04d22267fa57391e22064c62cb27dfc52c. Проверка нового строгого workflow ещё ожидается.
 - Следующий шаг: получить зелёный результат строгого CI, затем добавить потоковую подгрузку чанков и проверяемую навигацию героя.
+
+
+## 2026-12-26 — Добавлен автоматический smoke test воксельного мира
+
+- Добавлен tests/smoke_test.gd (коммит fd7064557b118a4648566dac4d903f3cdbe0ef54).
+- Проверки: главная сцена загружается; контейнер Chunks создаётся; присутствуют ровно 9 чанков; каждый чанк имеет StaticBody3D, один объединённый MeshInstance3D surface и CollisionShape3D.
+- Workflow дополнен запуском smoke test через Xvfb/Mesa и проверкой маркера SMOKE_TEST_OK; логи теста включены в artifact. Коммит workflow: dd7d511aae222e7a6988449c9439382829940472.
+- Последняя строгая проверка до добавления smoke test прошла успешно на коммите ad70632cc0cadf82d2358c5a07c2236a90891feb:
+  https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51899753834
+- Artifact предыдущего запуска: godot-validation-logs, ID 17893057831, SHA-256 002a8f3eb756463f250f803603fea94ef18f42b1343234d8257bf116df257460, хранится до 25.01.2027.
+- Результат нового smoke test ещё ожидается; до завершения CI утверждать, что тест прошёл, нельзя.
