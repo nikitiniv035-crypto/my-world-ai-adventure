@@ -131,7 +131,10 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 
 	var collision := CollisionShape3D.new()
 	collision.name = "CollisionShape3D"
-	collision.shape = chunk_mesh.create_trimesh_shape()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(CHUNK_SIZE, 0.2, CHUNK_SIZE)
+	collision.shape = ground_shape
+	collision.position = Vector3(CHUNK_SIZE * 0.5, TERRAIN_HEIGHT - 0.1, CHUNK_SIZE * 0.5)
 	ground.add_child(collision)
 
 	for z in range(CHUNK_SIZE):
