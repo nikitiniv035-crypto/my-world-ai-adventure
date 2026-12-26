@@ -43,6 +43,11 @@ func _run_tests() -> void:
 	if main_scene.world_id != expected_world_id:
 		_fail("World picker selection was not applied to the runtime world.")
 		return
+	# Give the smoke test a stable, explicitly activated world regardless of
+	# which world the picker selected from persisted profile data.
+	if not main_scene.activate_world("ci_smoke_test", 20261226):
+		_fail("Could not activate the deterministic smoke-test world.")
+		return
 	var chunks := main_scene.get_node_or_null("Chunks") as Node3D
 	if chunks == null:
 		_fail("World did not create the Chunks container.")
