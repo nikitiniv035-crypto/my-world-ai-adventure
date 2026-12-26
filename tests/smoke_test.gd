@@ -129,7 +129,12 @@ func _run_tests() -> void:
 	if int(saved_farmer_state.get("dialogue_index", -1)) != 1 or not saved_farmer_state.has("position"):
 		_fail("Villager dialogue progress and position were not persisted.")
 		return
-	main_scene._rebuild_village()
+	if not main_scene.activate_world("ci_world_beta", 24680):
+		_fail("Could not switch away from the NPC persistence test world.")
+		return
+	if not main_scene.activate_world("ci_smoke_test", 20261226):
+		_fail("Could not reload the NPC persistence test world from disk.")
+		return
 	village = main_scene.get_node_or_null("Village") as Node3D
 	farmer = village.get_node_or_null("Villager_Farmer") if village != null else null
 	var restored_farmer_body := farmer as CharacterBody3D
