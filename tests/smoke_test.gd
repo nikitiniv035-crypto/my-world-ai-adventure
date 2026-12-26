@@ -330,6 +330,26 @@ func _run_tests() -> void:
 		_fail("World registry did not preserve each world's unique seed.")
 		return
 
+	# Verify that the actual Player inventory model participates in world-state save/restore.
+	var runtime_inventory = InventoryScript.new(3, {"wood": 10, "stone": 5})
+	if runtime_inventory.add_item("wood", 7) != 0:
+		_fail("Runtime inventory setup could not add wood.")
+		return
+	player.inventory_state = runtime_inventory
+	player.global_position = Vector3(3.5, 5.0, -2.25)
+	if not main_scene._save_player_state():
+		_fail("Runtime player state with inventory could not be saved.")
+		return
+	player.inventory_state = InventoryScript.new(3, {"wood": 10, "stone": 5})
+	player.global_position = Vector3.ZERO
+	main_scene._restore_player_state()
+	if player.inventory_state.count_item("wood") != 7:
+		_fail("Runtime inventory was not restored from the active world's player state.")
+		return
+	if not player.global_position.is_equal_approx(Vector3(3.5, 5.0, -2.25)):
+		_fail("Runtime player position was not restored together with inventory.")
+		return
+
 	var alpha_state := {"player_position": [11.5, 3.0, -7.25], "inventory": {"schema_version": 1, "slots": []}}
 	var beta_state := {"player_position": [-21.0, 4.0, 18.5]}
 	if not SaveManager.save_world_state("ci_world_alpha", 13579, alpha_state):
