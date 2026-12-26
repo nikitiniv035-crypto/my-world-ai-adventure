@@ -6,6 +6,8 @@ extends CharacterBody3D
 var path: PackedVector3Array = PackedVector3Array()
 var path_index := 0
 var has_destination := false
+var interaction_mode := "move"
+var selected_block_id := "stone"
 @onready var camera: Camera3D = $CameraRig/SpringArm3D/Camera3D
 
 
@@ -29,15 +31,42 @@ func _unhandled_input(event: InputEvent) -> void:
 		_choose_ground_point(point)
 
 
+func set_interaction_mode(mode: String, block_id: String = "stone") -> void:
+	if not ["move", "place", "remove"].has(mode):
+		return
+	if not ["stone", "wood", "dirt"].has(block_id):
+		return
+	interaction_mode = mode
+	selected_block_id = block_id
+	has_destination = false
+	path.clear()
+
+
 func _choose_ground_point(point: Vector2) -> void:
 	var origin := camera.project_ray_origin(point)
 	var end := origin + camera.project_ray_normal(point) * 500.0
 	var query := PhysicsRayQueryParameters3D.create(origin, end)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or not hit.collider.is_in_group("terrain_ground"):
+	if hit.is_empty():
 		return
 
 	var world := get_parent()
+	if interaction_mode == "place":
+		if hit.collider is Node and hit.collider.is_in_group("terrain_ground"):
+			var block_cell := Vector3i(
+				floori(hit.position.x),
+				ceili(hit.position.y - 0.001),
+				floori(hit.position.z)
+			)
+			world.place_block(block_cell, selected_block_id)
+		return
+	if interaction_mode == "remove":
+		if hit.collider is Node and hit.collider.has_meta("placed_block_cell"):
+			var block_cell: Vector3i = hit.collider.get_meta("placed_block_cell")
+			world.remove_block(block_cell)
+		return
+	if not hit.collider.is_in_group("terrain_ground"):
+		return
 	if not world.has_method("find_path"):
 		return
 

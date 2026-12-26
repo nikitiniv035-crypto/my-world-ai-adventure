@@ -42,6 +42,27 @@ func _run_tests() -> void:
 		_fail("Player node is missing.")
 		return
 
+	var build_ui := main_scene.get_node_or_null("BuildUI")
+	if build_ui == null or not build_ui.has_method("select_mode"):
+		_fail("Touch build controls are missing.")
+		return
+	var action_row := build_ui.get_node_or_null("TouchControls/BottomPanel/PanelContent/ActionButtons") as HBoxContainer
+	if action_row == null or action_row.get_child_count() != 5:
+		_fail("Expected five touch interaction buttons.")
+		return
+	build_ui.select_mode("place", "wood")
+	if player.interaction_mode != "place" or player.selected_block_id != "wood":
+		_fail("Build UI did not select wood placement mode.")
+		return
+	build_ui.select_mode("remove", "stone")
+	if player.interaction_mode != "remove":
+		_fail("Build UI did not select block removal mode.")
+		return
+	build_ui.select_mode("move", "stone")
+	if player.interaction_mode != "move":
+		_fail("Build UI did not restore movement mode.")
+		return
+
 	if not main_scene._is_obstacle_cell(Vector2i(4, 0)):
 		_fail("The deterministic test tree cell (4, 0) is not blocked.")
 		return
@@ -199,7 +220,7 @@ func _run_tests() -> void:
 	if FileAccess.file_exists(temporary_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; atomic height/block/obstacle delta save/load and backup recovery.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; atomic height/block/obstacle delta save/load and backup recovery.")
 	quit(0)
 
 

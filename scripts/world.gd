@@ -376,6 +376,7 @@ func _create_placed_block(
 ) -> void:
 	var body := StaticBody3D.new()
 	body.name = "PlacedBlock_%d_%d_%d" % [cell.x, cell.y, cell.z]
+	body.set_meta("placed_block_cell", cell)
 	body.position = Vector3(cell.x - origin_x, cell.y, cell.z - origin_z)
 	parent.add_child(body)
 
