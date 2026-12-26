@@ -355,7 +355,7 @@ func _run_tests() -> void:
 	if not main_scene.placed_blocks.has(interaction_key):
 		_fail("Target-based placement did not update the persisted world block data.")
 		return
-	if player.inventory_state.count_item("wood") != 0:
+	if player.inventory_state.count_item("wood") != 1:
 		_fail("Successful placement did not consume exactly one inventory item.")
 		return
 	if not main_scene.remove_block(interaction_cell):
