@@ -194,6 +194,23 @@ func _run_tests() -> void:
 	if build_ui.get_node_or_null("TouchControls/InventoryBar") == null:
 		_fail("Live inventory resource bar is missing.")
 		return
+	var inventory_panel := build_ui.get_node_or_null("TouchControls/InventoryPanel") as Control
+	var inventory_button := build_ui.get_node_or_null("TouchControls/InventoryButton") as Button
+	if inventory_panel == null or inventory_button == null or build_ui.inventory_slot_buttons.size() != player.inventory_slot_count:
+		_fail("Full inventory panel must create one UI slot per configured inventory slot.")
+		return
+	inventory_button.emit_signal("pressed")
+	if not inventory_panel.visible:
+		_fail("Inventory button did not open the slot grid.")
+		return
+	var inventory_close := inventory_panel.get_node_or_null("InventoryContent/InventoryCloseButton") as Button
+	if inventory_close == null:
+		_fail("Inventory close button is missing.")
+		return
+	inventory_close.emit_signal("pressed")
+	if inventory_panel.visible:
+		_fail("Inventory close button did not close the slot grid.")
+		return
 	if block_picker == null:
 		_fail("Block picker panel is missing.")
 		return
@@ -858,6 +875,12 @@ func _run_tests() -> void:
 	print("SMOKE_STAGE_BEFORE_INVENTORY_UI_REFRESH")
 	build_ui._refresh_inventory_ui()
 	print("SMOKE_STAGE_AFTER_INVENTORY_UI_REFRESH")
+	if build_ui.inventory_slot_buttons.is_empty() or not build_ui.inventory_slot_buttons[0].text.contains("Дерево") or not build_ui.inventory_slot_buttons[0].text.contains("10"):
+		_fail("Inventory slot UI did not show the collected wood stack.")
+		return
+	if not player.select_inventory_slot(0) or player.selected_block_id != "wood":
+		_fail("Selecting a populated inventory slot did not update the selected item.")
+		return
 	var stone_button := build_ui.inventory_buttons.get("stone") as Button
 	if stone_button == null or not stone_button.text.contains("2"):
 		_fail("Inventory UI did not refresh the collected stone count.")

@@ -13,6 +13,7 @@ var path_index := 0
 var has_destination := false
 var interaction_mode := "move"
 var selected_block_id := "stone"
+var selected_inventory_slot := -1
 var touch_direction := Vector2.ZERO
 var last_interaction_message := ""
 var _animation_time := 0.0
@@ -113,6 +114,18 @@ func _create_inventory_state() -> RefCounted:
 
 func reset_inventory_state() -> void:
 	inventory_state = _create_inventory_state()
+	selected_inventory_slot = -1
+
+
+func select_inventory_slot(index: int) -> bool:
+	if inventory_state == null or index < 0 or index >= inventory_state.slots.size():
+		return false
+	var slot: Dictionary = inventory_state.slots[index]
+	if slot.is_empty():
+		return false
+	selected_inventory_slot = index
+	selected_block_id = String(slot.get("item_id", "stone"))
+	return true
 
 
 func reset_navigation() -> void:

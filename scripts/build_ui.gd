@@ -12,6 +12,9 @@ var context_panel: PanelContainer
 var context_content: VBoxContainer
 var build_panel: PanelContainer
 var inventory_buttons: Dictionary = {}
+var inventory_slot_buttons: Array[Button] = []
+var inventory_panel: PanelContainer
+var inventory_open_button: Button
 var block_buttons: Dictionary = {}
 var _inventory_refresh_elapsed := 0.0
 var _world_pointer_active := false
@@ -39,6 +42,116 @@ func _refresh_inventory_ui() -> void:
 		var button := inventory_buttons[item_id] as Button
 		if button != null:
 			button.text = "%s: %d" % [String(names[item_id]), player.inventory_state.count_item(String(item_id))]
+	var slots: Array = player.inventory_state.slots
+	for index in range(inventory_slot_buttons.size()):
+		var slot_button := inventory_slot_buttons[index]
+		if index < slots.size() and not slots[index].is_empty():
+			var slot: Dictionary = slots[index]
+			var item_id := String(slot.get("item_id", ""))
+			var item_name := String(names.get(item_id, item_id))
+			var prefix := "✓ " if index == player.selected_inventory_slot else ""
+			slot_button.text = "%s%s\n×%d" % [prefix, item_name, int(slot.get("amount", 0))]
+			slot_button.disabled = false
+		else:
+			slot_button.text = "—"
+			slot_button.disabled = true
+
+
+
+func _build_inventory_panel() -> void:
+	inventory_open_button = Button.new()
+	inventory_open_button.name = "InventoryButton"
+	inventory_open_button.text = "ИНВЕНТАРЬ"
+	inventory_open_button.anchor_left = 1.0
+	inventory_open_button.anchor_top = 0.0
+	inventory_open_button.anchor_right = 1.0
+	inventory_open_button.anchor_bottom = 0.0
+	inventory_open_button.offset_left = -158.0
+	inventory_open_button.offset_top = 70.0
+	inventory_open_button.offset_right = -16.0
+	inventory_open_button.offset_bottom = 122.0
+	inventory_open_button.custom_minimum_size = Vector2(142, 52)
+	inventory_open_button.add_theme_font_size_override("font_size", 18)
+	inventory_open_button.focus_mode = Control.FOCUS_NONE
+	inventory_open_button.pressed.connect(_toggle_inventory_panel)
+	root_control.add_child(inventory_open_button)
+
+	inventory_panel = PanelContainer.new()
+	inventory_panel.name = "InventoryPanel"
+	inventory_panel.visible = false
+	inventory_panel.anchor_left = 0.5
+	inventory_panel.anchor_top = 0.5
+	inventory_panel.anchor_right = 0.5
+	inventory_panel.anchor_bottom = 0.5
+	inventory_panel.offset_left = -170.0
+	inventory_panel.offset_top = -270.0
+	inventory_panel.offset_right = 170.0
+	inventory_panel.offset_bottom = 270.0
+	inventory_panel.custom_minimum_size = Vector2(340, 540)
+	inventory_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_control.add_child(inventory_panel)
+
+	var column := VBoxContainer.new()
+	column.name = "InventoryContent"
+	column.add_theme_constant_override("separation", 10)
+	inventory_panel.add_child(column)
+	var title := Label.new()
+	title.text = "ИНВЕНТАРЬ"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 24)
+	column.add_child(title)
+
+	var scroll := ScrollContainer.new()
+	scroll.name = "InventoryScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.name = "InventoryGrid"
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	scroll.add_child(grid)
+
+	var slot_count: int = player.inventory_slot_count
+	if player.inventory_state != null:
+		slot_count = player.inventory_state.slots.size()
+	for index in range(slot_count):
+		var slot_button := Button.new()
+		slot_button.name = "Slot_%02d" % index
+		slot_button.custom_minimum_size = Vector2(76, 68)
+		slot_button.add_theme_font_size_override("font_size", 15)
+		slot_button.focus_mode = Control.FOCUS_NONE
+		slot_button.pressed.connect(_select_inventory_slot.bind(index))
+		grid.add_child(slot_button)
+		inventory_slot_buttons.append(slot_button)
+
+	var close_button := _make_button("Закрыть", 48)
+	close_button.name = "InventoryCloseButton"
+	close_button.pressed.connect(func(): inventory_panel.hide())
+	column.add_child(close_button)
+	_refresh_inventory_ui()
+
+
+func _toggle_inventory_panel() -> void:
+	if inventory_panel == null:
+		return
+	if inventory_panel.visible:
+		inventory_panel.hide()
+		return
+	context_panel.hide()
+	build_panel.hide()
+	_refresh_inventory_ui()
+	inventory_panel.show()
+
+
+func _select_inventory_slot(index: int) -> void:
+	if player == null or not player.select_inventory_slot(index):
+		status_label.text = "В этом слоте нет предмета"
+		return
+	var item_id := String(player.inventory_state.slots[index].get("item_id", ""))
+	status_label.text = "Выбран слот %d: %s" % [index + 1, String(BLOCK_NAMES.get(item_id, item_id))]
+	inventory_panel.hide()
+	_refresh_inventory_ui()
 
 
 func _show_inventory_item(item_id: String) -> void:
@@ -93,6 +206,7 @@ func _build_controls() -> void:
 		inventory_bar.add_child(item_button)
 		inventory_buttons[item_id] = item_button
 	_refresh_inventory_ui()
+	_build_inventory_panel()
 
 	var dpad := Control.new()
 	dpad.name = "VirtualDPad"
