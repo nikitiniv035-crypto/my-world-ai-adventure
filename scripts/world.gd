@@ -594,12 +594,22 @@ func _create_placed_block(
 	body.add_child(collision)
 
 
-func place_block(cell: Vector3i, block_id: String) -> bool:
+func can_place_block(cell: Vector3i, block_id: String) -> bool:
 	if not _is_inside_world(Vector2i(cell.x, cell.z)):
 		return false
 	if cell.y < -4 or cell.y > 16:
 		return false
 	if not ["stone", "wood", "dirt"].has(block_id):
+		return false
+	if placed_blocks.has(_block_key(cell)):
+		return false
+	if _is_obstacle_cell(Vector2i(cell.x, cell.z)):
+		return false
+	return true
+
+
+func place_block(cell: Vector3i, block_id: String) -> bool:
+	if not can_place_block(cell, block_id):
 		return false
 
 	var key := _block_key(cell)

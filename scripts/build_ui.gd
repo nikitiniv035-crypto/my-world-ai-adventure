@@ -15,6 +15,13 @@ var inventory_buttons: Dictionary = {}
 var inventory_slot_buttons: Array[Button] = []
 var inventory_panel: PanelContainer
 var inventory_open_button: Button
+var placement_panel: PanelContainer
+var placement_confirm_button: Button
+var placement_cancel_button: Button
+var placement_preview: MeshInstance3D
+var placement_preview_material: StandardMaterial3D
+var pending_placement_cell := Vector3i.ZERO
+var pending_placement_valid := false
 var block_buttons: Dictionary = {}
 var _inventory_refresh_elapsed := 0.0
 var _world_pointer_active := false
@@ -290,6 +297,7 @@ func _build_controls() -> void:
 	var cancel_button := _make_button("Отмена", 58)
 	cancel_button.pressed.connect(func(): build_panel.hide())
 	picker_content.add_child(cancel_button)
+	_build_placement_controls()
 
 
 func _make_button(title: String, height: float) -> Button:
@@ -369,6 +377,102 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 
+
+
+
+func _build_placement_controls() -> void:
+	placement_panel = PanelContainer.new()
+	placement_panel.name = "PlacementPanel"
+	placement_panel.visible = false
+	placement_panel.anchor_left = 0.5
+	placement_panel.anchor_top = 1.0
+	placement_panel.anchor_right = 0.5
+	placement_panel.anchor_bottom = 1.0
+	placement_panel.offset_left = -150.0
+	placement_panel.offset_top = -86.0
+	placement_panel.offset_right = 150.0
+	placement_panel.offset_bottom = -16.0
+	placement_panel.z_index = 25
+	placement_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_control.add_child(placement_panel)
+	var row := HBoxContainer.new()
+	row.name = "PlacementActions"
+	row.add_theme_constant_override("separation", 8)
+	placement_panel.add_child(row)
+	placement_confirm_button = _make_button("ПОСТАВИТЬ", 54)
+	placement_confirm_button.name = "ConfirmPlacementButton"
+	placement_confirm_button.custom_minimum_size = Vector2(142, 54)
+	placement_confirm_button.pressed.connect(_confirm_block_placement)
+	row.add_child(placement_confirm_button)
+	placement_cancel_button = _make_button("ОТМЕНА", 54)
+	placement_cancel_button.name = "CancelPlacementButton"
+	placement_cancel_button.custom_minimum_size = Vector2(142, 54)
+	placement_cancel_button.pressed.connect(_cancel_block_placement)
+	row.add_child(placement_cancel_button)
+
+
+func _prepare_block_placement(target: Dictionary) -> bool:
+	if String(target.get("kind", "")) != "ground":
+		status_label.text = "Выберите свободную клетку поверхности"
+		return false
+	pending_placement_cell = player.get_block_cell_from_target(target)
+	pending_placement_valid = player.can_place_block_at_cell(pending_placement_cell)
+	if not is_instance_valid(placement_preview):
+		var preview_mesh := BoxMesh.new()
+		preview_mesh.size = Vector3(0.96, 0.96, 0.96)
+		placement_preview_material = StandardMaterial3D.new()
+		placement_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		placement_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		placement_preview_material.albedo_color = Color(0.25, 0.85, 0.38, 0.42)
+		preview_mesh.material = placement_preview_material
+		placement_preview = MeshInstance3D.new()
+		placement_preview.name = "BuildPlacementPreview"
+		placement_preview.mesh = preview_mesh
+		placement_preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_parent().add_child(placement_preview)
+	placement_preview.global_position = Vector3(
+		float(pending_placement_cell.x) + 0.5,
+		float(pending_placement_cell.y) + 0.5,
+		float(pending_placement_cell.z) + 0.5
+	)
+	placement_preview_material.albedo_color = Color(0.25, 0.85, 0.38, 0.42) if pending_placement_valid else Color(0.9, 0.2, 0.16, 0.42)
+	placement_confirm_button.disabled = not pending_placement_valid
+	placement_panel.show()
+	status_label.text = "Предпросмотр: %s · %s" % [
+		"можно поставить" if pending_placement_valid else "место недоступно",
+		String(BLOCK_NAMES.get(player.selected_block_id, player.selected_block_id))
+	]
+	return pending_placement_valid
+
+
+func _confirm_block_placement() -> bool:
+	if not pending_placement_valid:
+		status_label.text = "Выберите доступное место для блока"
+		return false
+	if not player.place_block_at_cell(pending_placement_cell):
+		status_label.text = player.last_interaction_message
+		return false
+	status_label.text = player.last_interaction_message
+	_finish_block_placement()
+	return true
+
+
+func _cancel_block_placement() -> void:
+	_finish_block_placement()
+	status_label.text = "Строительство отменено"
+
+
+func _finish_block_placement() -> void:
+	if is_instance_valid(placement_preview):
+		placement_preview.queue_free()
+	placement_preview = null
+	placement_preview_material = null
+	pending_placement_valid = false
+	placement_panel.hide()
+	if player != null:
+		player.set_interaction_mode("move")
+
+
 func _handle_world_tap(point: Vector2) -> void:
 	if player == null:
 		return
@@ -377,8 +481,7 @@ func _handle_world_tap(point: Vector2) -> void:
 		status_label.text = "Объект не найден. Нажмите на дерево или землю."
 		return
 	if player.interaction_mode == "place":
-		var placed: bool = player.place_block_at_target(target)
-		status_label.text = "Блок установлен" if placed else "Не удалось поставить блок здесь"
+		_prepare_block_placement(target)
 		return
 	_show_context_menu(target, point)
 
@@ -475,6 +578,7 @@ func _perform_tree_action(target: Dictionary) -> void:
 
 func _open_build_picker() -> void:
 	context_panel.hide()
+	_finish_block_placement()
 	for block_id in block_buttons.keys():
 		var button := block_buttons[block_id] as Button
 		button.disabled = player.inventory_state == null or player.inventory_state.count_item(String(block_id)) <= 0
@@ -486,5 +590,11 @@ func _select_build_block(block_id: String) -> void:
 		status_label.text = "Нет материала: %s" % block_id
 		return
 	player.set_interaction_mode("place", block_id)
+	pending_placement_valid = false
+	placement_panel.hide()
+	if is_instance_valid(placement_preview):
+		placement_preview.queue_free()
+	placement_preview = null
+	placement_preview_material = null
 	build_panel.hide()
 	status_label.text = "Выбран блок «%s». Теперь коснитесь места установки." % String(BLOCK_NAMES[block_id])

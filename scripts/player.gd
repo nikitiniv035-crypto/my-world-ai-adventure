@@ -184,22 +184,43 @@ func get_screen_interaction_target(point: Vector2) -> Dictionary:
 	return {"kind": "object", "collider": collider}
 
 
-func place_block_at_target(target: Dictionary) -> bool:
-	if String(target.get("kind", "")) != "ground" or interaction_mode != "place":
-		return false
+func get_block_cell_from_target(target: Dictionary) -> Vector3i:
+	var hit_position: Vector3 = target.get("position", Vector3.ZERO)
+	return Vector3i(floori(hit_position.x), ceili(hit_position.y - 0.001), floori(hit_position.z))
+
+
+func can_place_block_at_cell(block_cell: Vector3i) -> bool:
 	if inventory_state == null or inventory_state.count_item(selected_block_id) < 1:
 		last_interaction_message = "Недостаточно материала: %s" % selected_block_id
 		return false
-	var hit_position: Vector3 = target.get("position", Vector3.ZERO)
-	var block_cell := Vector3i(floori(hit_position.x), ceili(hit_position.y - 0.001), floori(hit_position.z))
+	var world := get_parent()
+	if world == null or not world.has_method("can_place_block"):
+		last_interaction_message = "Проверка размещения недоступна"
+		return false
+	if not bool(world.call("can_place_block", block_cell, selected_block_id)):
+		last_interaction_message = "Клетка занята или недоступна"
+		return false
+	return true
+
+
+func place_block_at_cell(block_cell: Vector3i) -> bool:
+	if not can_place_block_at_cell(block_cell):
+		return false
+	var world := get_parent()
 	if not inventory_state.remove_item(selected_block_id, 1):
 		return false
-	if not get_parent().place_block(block_cell, selected_block_id):
+	if not bool(world.call("place_block", block_cell, selected_block_id)):
 		inventory_state.add_item(selected_block_id, 1)
-		last_interaction_message = "Нельзя разместить блок в этой клетке"
+		last_interaction_message = "Не удалось сохранить блок"
 		return false
 	last_interaction_message = "Блок размещён"
 	return true
+
+
+func place_block_at_target(target: Dictionary) -> bool:
+	if String(target.get("kind", "")) != "ground" or interaction_mode != "place":
+		return false
+	return place_block_at_cell(get_block_cell_from_target(target))
 
 
 func interact_with_tree(tree_cell: Vector2i) -> bool:

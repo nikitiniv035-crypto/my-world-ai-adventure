@@ -478,6 +478,27 @@ func _run_tests() -> void:
 	if not main_scene.remove_block(interaction_cell):
 		_fail("Target-based placement test block could not be removed.")
 		return
+	var preview_cell := Vector3i(22, ceili(main_scene._cell_height(Vector2i(22, 20))), 20)
+	var preview_target := {"kind": "ground", "position": Vector3(22.5, main_scene._cell_height(Vector2i(22, 20)), 20.5)}
+	if player.inventory_state.add_item("wood", 1) != 0:
+		_fail("Could not seed a wood item for the placement preview test.")
+		return
+	var preview_inventory_before: int = player.inventory_state.count_item("wood")
+	if not build_ui._prepare_block_placement(preview_target):
+		_fail("A free ground cell was rejected by the placement preview.")
+		return
+	if build_ui.placement_preview == null or not build_ui.placement_panel.visible or player.inventory_state.count_item("wood") != preview_inventory_before:
+		_fail("Placement preview must be visible without consuming the selected item.")
+		return
+	if not build_ui._confirm_block_placement():
+		_fail("Confirming a valid placement preview did not place the block.")
+		return
+	if player.inventory_state.count_item("wood") != preview_inventory_before - 1 or not main_scene.placed_blocks.has(main_scene._block_key(preview_cell)):
+		_fail("Confirmed placement did not atomically update inventory and world state.")
+		return
+	if not main_scene.remove_block(preview_cell):
+		_fail("Preview test block could not be removed after confirmation.")
+		return
 	player.set_interaction_mode("move")
 
 
