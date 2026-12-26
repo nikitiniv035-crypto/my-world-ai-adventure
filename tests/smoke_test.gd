@@ -159,6 +159,24 @@ func _run_tests() -> void:
 		return
 	var farm_info: Dictionary = main_scene.get_village_object_info("farm_plot")
 	var bench_info: Dictionary = main_scene.get_village_object_info("bench_west")
+	var farm_state := {"watered": true, "harvest_count": 1}
+	if not main_scene.save_village_object_state("farm_plot", farm_state):
+		_fail("Farm object state could not be saved.")
+		return
+	if not main_scene.activate_world("ci_world_beta", 24680):
+		_fail("Could not switch to an isolated world for object-state verification.")
+		return
+	if not main_scene.get_village_object_state("farm_plot").is_empty():
+		_fail("Village object state leaked into another world.")
+		return
+	if not main_scene.activate_world("ci_smoke_test", 20261226):
+		_fail("Could not reload the village object-state test world.")
+		return
+	var restored_farm_state: Dictionary = main_scene.get_village_object_state("farm_plot")
+	if restored_farm_state != farm_state:
+		_fail("Village object state was not restored from the world delta.")
+		return
+	print("SMOKE_VILLAGE_OBJECT_STATE_OK ", restored_farm_state)
 	if farm_info.is_empty() or bench_info.is_empty():
 		_fail("Farm plot or bench does not expose local interaction information.")
 		return
