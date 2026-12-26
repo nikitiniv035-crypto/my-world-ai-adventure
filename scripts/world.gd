@@ -57,12 +57,12 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> void:
 				_add_quad(surface,
 					Vector3(x + 1, 0, z), Vector3(x, 0, z),
 					Vector3(x, TERRAIN_HEIGHT, z), Vector3(x + 1, TERRAIN_HEIGHT, z),
-					Vector3.BACK, Color(0.39, 0.25, 0.14))
+					Vector3.FORWARD, Color(0.39, 0.25, 0.14))
 			if chunk_z == LOAD_RADIUS and z == CHUNK_SIZE - 1:
 				_add_quad(surface,
 					Vector3(x, 0, z + 1), Vector3(x + 1, 0, z + 1),
 					Vector3(x + 1, TERRAIN_HEIGHT, z + 1), Vector3(x, TERRAIN_HEIGHT, z + 1),
-					Vector3.FORWARD, Color(0.39, 0.25, 0.14))
+					Vector3.BACK, Color(0.39, 0.25, 0.14))
 
 	var chunk_mesh := surface.commit()
 	chunk_mesh.surface_set_material(0, ground_material)
