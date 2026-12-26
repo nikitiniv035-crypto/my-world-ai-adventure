@@ -336,6 +336,33 @@ func _run_tests() -> void:
 	if SaveManager.create_world("../escape", "Invalid", 1):
 		_fail("World registry accepted an unsafe world ID.")
 		return
+	if not SaveManager.create_world("ci_world_manage", "Temporary World", 33333):
+		_fail("World management test world could not be created.")
+		return
+	if not SaveManager.rename_world("ci_world_manage", "Renamed Test World"):
+		_fail("World rename operation failed.")
+		return
+	var renamed_world_found := false
+	for entry in SaveManager.list_worlds():
+		if String(entry.get("world_id", "")) == "ci_world_manage" and String(entry.get("display_name", "")) == "Renamed Test World":
+			renamed_world_found = true
+	if not renamed_world_found:
+		_fail("Renamed world name was not persisted in the registry.")
+		return
+	var managed_state := {"player_position": [2.0, 3.0, 4.0]}
+	if not SaveManager.save_world_state("ci_world_manage", 33333, managed_state):
+		_fail("World management test save could not be created.")
+		return
+	if not SaveManager.delete_world("ci_world_manage"):
+		_fail("Inactive world deletion failed.")
+		return
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("user://worlds/ci_world_manage")):
+		_fail("Deleted world save directory was not removed.")
+		return
+	for entry in SaveManager.list_worlds():
+		if String(entry.get("world_id", "")) == "ci_world_manage":
+			_fail("Deleted world remained in the registry.")
+			return
 	var registered_worlds: Array[Dictionary] = SaveManager.list_worlds()
 	if registered_worlds.size() != 3:
 		_fail("World registry did not return both independent worlds.")
