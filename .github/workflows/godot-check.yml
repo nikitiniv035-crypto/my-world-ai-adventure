@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   validate:
+    timeout-minutes: 8
     name: Import and headless launch (Godot 4.3)
     runs-on: ubuntu-latest
     steps:
@@ -55,7 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/Godot_v4.3-stable_linux.x86_64 --audio-driver Dummy --path . --rendering-method gl_compatibility --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-tests.log
+          timeout 180s xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/Godot_v4.3-stable_linux.x86_64 --audio-driver Dummy --path . --rendering-method gl_compatibility --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-tests.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|SMOKE_TEST_FAILED" /tmp/godot-tests.log; then
             echo "Godot smoke tests reported an error."
             exit 1
