@@ -62,14 +62,6 @@ func _run_tests() -> void:
 	if main_menu.overlay.visible or not main_scene.get_node("BuildUI").visible or not main_scene.get_node("HUD").visible:
 		_fail("Continue action did not restore gameplay controls.")
 		return
-	main_menu._on_open_menu_pressed()
-	if not main_menu.menu_open:
-		_fail("In-game menu button did not reopen the main menu.")
-		return
-	main_menu._on_manage_worlds_pressed()
-	if not picker.visible:
-		_fail("World management could not be reopened from the in-game menu.")
-		return
 	# Give the smoke test a stable, explicitly activated world regardless of
 	# which world the picker selected from persisted profile data.
 	if not main_scene.activate_world("ci_smoke_test", 20261226):
@@ -405,7 +397,6 @@ func _run_tests() -> void:
 		return
 
 	# Open the management screen from the in-game menu before exercising its actions.
-	main_menu._on_world_picker_close_requested()
 	main_menu._on_open_menu_pressed()
 	main_menu._on_manage_worlds_pressed()
 	if not picker.visible or not main_menu.menu_open:
