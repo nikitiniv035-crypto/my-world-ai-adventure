@@ -398,6 +398,25 @@ func _run_tests() -> void:
 	if main_scene.world_id != picker_active_id or picker.world_list.selected < 0:
 		_fail("Canceling world switch did not preserve the active world.")
 		return
+	picker._on_world_selected(beta_picker_index)
+	picker._confirm_pending_world_switch()
+	if main_scene.world_id != "ci_world_beta":
+		_fail("Confirming world switch did not activate the selected world.")
+		return
+	var original_picker_index := -1
+	for index in range(picker.world_list.item_count):
+		var metadata: Dictionary = picker.world_list.get_item_metadata(index)
+		if String(metadata.get("world_id", "")) == picker_active_id:
+			original_picker_index = index
+			break
+	if original_picker_index < 0:
+		_fail("Original active world disappeared from the picker.")
+		return
+	picker._on_world_selected(original_picker_index)
+	picker._confirm_pending_world_switch()
+	if main_scene.world_id != picker_active_id:
+		_fail("Confirmed return to the original world failed.")
+		return
 	picker.world_list.select(beta_picker_index)
 	picker._on_rename_world()
 	if not picker.rename_dialog.visible:
