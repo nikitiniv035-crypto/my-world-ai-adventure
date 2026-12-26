@@ -144,7 +144,7 @@ static func rename_world(world_id: String, new_display_name: String) -> bool:
 	return _atomic_write(WORLD_INDEX_PATH, JSON.stringify({
 		"schema_version": SCHEMA_VERSION,
 		"worlds": worlds
-	}, "\\t"))
+	}, "\t"))
 
 
 static func delete_world(world_id: String) -> bool:
@@ -179,7 +179,7 @@ static func delete_world(world_id: String) -> bool:
 	if not _atomic_write(WORLD_INDEX_PATH, JSON.stringify({
 		"schema_version": SCHEMA_VERSION,
 		"worlds": worlds
-	}, "\\t")):
+	}, "\t")):
 		if moved_directory:
 			DirAccess.rename_absolute(tombstone_absolute, source_absolute)
 		return false
@@ -210,7 +210,6 @@ static func _remove_directory_recursive(path: String) -> bool:
 					return false
 		entry_name = directory.get_next()
 	directory.list_dir_end()
-	directory = null
 	return DirAccess.remove_absolute(absolute_path) == OK
 
 
