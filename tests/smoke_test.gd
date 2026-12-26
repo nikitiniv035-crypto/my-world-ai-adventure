@@ -116,6 +116,9 @@ func _check_chunk_contents(chunks: Node3D) -> bool:
 		if not chunk is StaticBody3D:
 			_fail("A terrain chunk is not a StaticBody3D.")
 			return false
+		if not chunk.is_in_group("terrain_ground"):
+			_fail("A terrain chunk is missing the terrain_ground group.")
+			return false
 
 		var terrain_mesh := chunk.get_node_or_null("TerrainMesh") as MeshInstance3D
 		if terrain_mesh == null or terrain_mesh.mesh == null:
