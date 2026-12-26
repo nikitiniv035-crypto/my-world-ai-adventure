@@ -87,6 +87,8 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 		player.global_position = Vector3(0, 3, 0)
 		if player.has_method("reset_navigation"):
 			player.reset_navigation()
+		if player.has_method("reset_inventory_state"):
+			player.reset_inventory_state()
 	_update_chunks(Vector2i.ZERO)
 	current_center = Vector2i.ZERO
 	_restore_player_state()
