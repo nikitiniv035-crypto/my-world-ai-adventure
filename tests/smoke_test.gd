@@ -159,6 +159,9 @@ func _run_tests() -> void:
 		return
 	var farm_info: Dictionary = main_scene.get_village_object_info("farm_plot")
 	var bench_info: Dictionary = main_scene.get_village_object_info("bench_west")
+	if farm_info.is_empty() or bench_info.is_empty():
+		_fail("Farm plot or bench does not expose local interaction information.")
+		return
 	var farm_state := {"watered": true, "harvest_count": 1}
 	if not main_scene.save_village_object_state("farm_plot", farm_state):
 		_fail("Farm object state could not be saved.")
@@ -173,15 +176,10 @@ func _run_tests() -> void:
 		_fail("Could not reload the village object-state test world.")
 		return
 	var restored_farm_state: Dictionary = main_scene.get_village_object_state("farm_plot")
-	if not restored_farm_state.has("watered") or not bool(restored_farm_state.get("watered", false)) or int(restored_farm_state.get("harvest_count", -1)) != 1:
+	if restored_farm_state != farm_state:
 		_fail("Village object state was not restored from the world delta.")
 		return
 	print("SMOKE_VILLAGE_OBJECT_STATE_OK ", restored_farm_state)
-		return
-	print("SMOKE_VILLAGE_OBJECT_STATE_OK ", restored_farm_state)
-	if farm_info.is_empty() or bench_info.is_empty():
-		_fail("Farm plot or bench does not expose local interaction information.")
-		return
 	var workshop_info: Dictionary = main_scene.get_village_object_info("workshop")
 	if workshop_info.is_empty() or String(workshop_info.get("title", "")) != "Мастерская":
 		_fail("Village workshop local interaction information is missing.")
