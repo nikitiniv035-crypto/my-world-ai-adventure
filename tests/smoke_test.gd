@@ -112,6 +112,9 @@ func _run_tests() -> void:
 	if farmer.get_node_or_null("Visual/RoleAccessory/HatBrim") == null:
 		_fail("Farmer visual role accessory is missing.")
 		return
+	if farmer.get_node_or_null("Visual/LeftLeg") == null or farmer.get_node_or_null("Visual/RightLeg") == null:
+		_fail("Villager leg animation pivots are missing.")
+		return
 	if not farmer.has_method("get_next_dialogue") or not farmer.has_method("face_position"):
 		_fail("Villager interaction methods are missing.")
 		return

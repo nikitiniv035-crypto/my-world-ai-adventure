@@ -15,6 +15,8 @@ var _animation_time := 0.0
 var _visual: Node3D
 var _left_arm: Node3D
 var _right_arm: Node3D
+var _left_leg: Node3D
+var _right_leg: Node3D
 var _dialogue_index := 0
 
 
@@ -44,8 +46,16 @@ func _build_character_model() -> void:
 	_add_box(_visual, "Torso", Vector3(0.62, 0.78, 0.34), Vector3(0, 0.02, 0), clothes)
 	_add_sphere(_visual, "Head", 0.25, Vector3(0, 0.63, 0), skin)
 	_add_sphere(_visual, "Hair", 0.255, Vector3(0, 0.77, -0.035), hair)
-	_add_box(_visual, "LeftLeg", Vector3(0.22, 0.72, 0.25), Vector3(-0.17, -0.68, 0), trousers)
-	_add_box(_visual, "RightLeg", Vector3(0.22, 0.72, 0.25), Vector3(0.17, -0.68, 0), trousers)
+	_left_leg = Node3D.new()
+	_left_leg.name = "LeftLeg"
+	_left_leg.position = Vector3(-0.17, -0.34, 0)
+	_visual.add_child(_left_leg)
+	_add_box(_left_leg, "Segment", Vector3(0.22, 0.72, 0.25), Vector3(0, -0.34, 0), trousers)
+	_right_leg = Node3D.new()
+	_right_leg.name = "RightLeg"
+	_right_leg.position = Vector3(0.17, -0.34, 0)
+	_visual.add_child(_right_leg)
+	_add_box(_right_leg, "Segment", Vector3(0.22, 0.72, 0.25), Vector3(0, -0.34, 0), trousers)
 
 	_left_arm = Node3D.new()
 	_left_arm.position = Vector3(-0.39, 0.27, 0)
@@ -202,7 +212,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if _visual != null:
 		_visual.position.y = 0.9 + sin(_animation_time * (5.0 if moving else 1.8)) * (0.025 if moving else 0.012)
+	var swing := sin(_animation_time * 6.0) * (0.42 if moving else 0.045)
 	if _left_arm != null and _right_arm != null:
-		var swing := sin(_animation_time * 6.0) * (0.42 if moving else 0.045)
 		_left_arm.rotation.x = swing
 		_right_arm.rotation.x = -swing
+	if _left_leg != null and _right_leg != null:
+		_left_leg.rotation.x = -swing * 0.72
+		_right_leg.rotation.x = swing * 0.72
