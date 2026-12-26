@@ -126,6 +126,94 @@ static func create_world(world_id: String, display_name: String, world_seed: int
 	}, "\t"))
 
 
+static func rename_world(world_id: String, new_display_name: String) -> bool:
+	if not _valid_world_id(world_id):
+		return false
+	var normalized_name := new_display_name.strip_edges()
+	if normalized_name.is_empty() or normalized_name.length() > 48:
+		return false
+	var worlds := list_worlds()
+	var found := false
+	for entry in worlds:
+		if String(entry.get("world_id", "")) == world_id:
+			entry["display_name"] = normalized_name
+			found = true
+			break
+	if not found:
+		return false
+	return _atomic_write(WORLD_INDEX_PATH, JSON.stringify({
+		"schema_version": SCHEMA_VERSION,
+		"worlds": worlds
+	}, "\\t"))
+
+
+static func delete_world(world_id: String) -> bool:
+	if not _valid_world_id(world_id):
+		return false
+	var worlds := list_worlds()
+	if worlds.size() <= 1:
+		return false
+	var found_index := -1
+	for index in range(worlds.size()):
+		if String(worlds[index].get("world_id", "")) == world_id:
+			found_index = index
+			break
+	if found_index < 0:
+		return false
+
+	# Move the data directory aside first. If the registry update fails, restore
+	# the directory so the world and its saves remain available.
+	var source_path := "user://worlds/%s" % world_id
+	var tombstone_path := "user://worlds/.deleting_%s_%d" % [world_id, Time.get_ticks_usec()]
+	var source_absolute := ProjectSettings.globalize_path(source_path)
+	var tombstone_absolute := ProjectSettings.globalize_path(tombstone_path)
+	var moved_directory := false
+	if DirAccess.dir_exists_absolute(source_absolute):
+		var move_error := DirAccess.rename_absolute(source_absolute, tombstone_absolute)
+		if move_error != OK:
+			push_warning("WORLD_DELETE_STAGE_FAILED: %s" % error_string(move_error))
+			return false
+		moved_directory = true
+
+	worlds.remove_at(found_index)
+	if not _atomic_write(WORLD_INDEX_PATH, JSON.stringify({
+		"schema_version": SCHEMA_VERSION,
+		"worlds": worlds
+	}, "\\t")):
+		if moved_directory:
+			DirAccess.rename_absolute(tombstone_absolute, source_absolute)
+		return false
+
+	if moved_directory and not _remove_directory_recursive(tombstone_path):
+		push_warning("WORLD_DELETE_CLEANUP_PENDING: orphaned save data at %s" % tombstone_path)
+	return true
+
+
+static func _remove_directory_recursive(path: String) -> bool:
+	var absolute_path := ProjectSettings.globalize_path(path)
+	var directory := DirAccess.open(path)
+	if directory == null:
+		return not DirAccess.dir_exists_absolute(absolute_path)
+	directory.list_dir_begin()
+	var entry_name := directory.get_next()
+	while not entry_name.is_empty():
+		if entry_name != "." and entry_name != "..":
+			var child_path := path.path_join(entry_name)
+			if directory.current_is_dir():
+				if not _remove_directory_recursive(child_path):
+					directory.list_dir_end()
+					return false
+			else:
+				var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(child_path))
+				if remove_error != OK:
+					directory.list_dir_end()
+					return false
+		entry_name = directory.get_next()
+	directory.list_dir_end()
+	directory = null
+	return DirAccess.remove_absolute(absolute_path) == OK
+
+
 static func _world_state_path(world_id: String) -> String:
 	if not _valid_world_id(world_id):
 		return ""
