@@ -173,18 +173,18 @@ func _run_tests() -> void:
 
 	main_scene._rebuild_loaded_chunks()
 	await process_frame
-	var origin_chunk: Node3D
+	var rebuilt_origin_chunk: Node3D
 	for chunk in chunks.get_children():
 		if chunk.position == Vector3.ZERO:
-			origin_chunk = chunk
+			rebuilt_origin_chunk = chunk
 			break
-	if origin_chunk == null:
+	if rebuilt_origin_chunk == null:
 		_fail("Origin chunk was not rebuilt after loading block deltas.")
 		return
-	if origin_chunk.get_node_or_null("PlacedBlock_%d_%d_%d" % [block_cell.x, block_cell.y, block_cell.z]) == null:
+	if rebuilt_origin_chunk.get_node_or_null("PlacedBlock_%d_%d_%d" % [block_cell.x, block_cell.y, block_cell.z]) == null:
 		_fail("Restored placed block is not rendered in the chunk.")
 		return
-	if origin_chunk.get_node_or_null("Obstacle_4_0") != null:
+	if rebuilt_origin_chunk.get_node_or_null("Obstacle_4_0") != null:
 		_fail("Removed tree reappeared after loading world deltas.")
 		return
 	if not main_scene.remove_block(block_cell):
