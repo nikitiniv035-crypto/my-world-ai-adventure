@@ -1,5 +1,9 @@
 extends CharacterBody3D
 
+const InventoryStateScript = preload("res://scripts/inventory_state.gd")
+
+var inventory_state: RefCounted
+
 @export var move_speed := 4.5
 @export var stop_distance := 0.25
 
@@ -12,6 +16,7 @@ var selected_block_id := "stone"
 
 
 func _ready() -> void:
+	inventory_state = InventoryStateScript.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.35
 	shape.height = 1.8
