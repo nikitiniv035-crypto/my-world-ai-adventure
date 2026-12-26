@@ -1,6 +1,8 @@
 extends RefCounted
 class_name VillageBuilder
 
+const VillagerScript = preload("res://scripts/village_villager.gd")
+
 const WALL_COLOR := Color(0.72, 0.62, 0.46)
 const ROOF_COLOR := Color(0.34, 0.19, 0.13)
 const WOOD_COLOR := Color(0.30, 0.18, 0.10)
@@ -19,7 +21,52 @@ static func build(world: Node3D) -> Node3D:
 	_build_house(root, world, "Storehouse", Vector2i(11, 11), Color(0.65, 0.65, 0.55), Color(0.29, 0.25, 0.20))
 	_build_house(root, world, "House_South", Vector2i(0, 17), Color(0.72, 0.59, 0.48), Color(0.31, 0.20, 0.16))
 	_build_well(root, world)
+	_create_villagers(root)
 	return root
+
+
+static func _create_villagers(parent: Node3D) -> void:
+	_create_villager(parent, "farmer", "Марта", "Фермер", Vector3(-5, 2, -5), Color(0.35, 0.52, 0.31), PackedStringArray(["Я ухаживаю за грядками.", "Сегодня нужно проверить урожай."]), [
+		Vector3(-5, 2, -5), Vector3(-5, 2, -9), Vector3(-8, 2, -9), Vector3(-8, 2, -5)
+	])
+	_create_villager(parent, "carpenter", "Борис", "Плотник", Vector3(7, 2, -5), Color(0.56, 0.35, 0.20), PackedStringArray(["В мастерской всегда найдётся работа.", "Для постройки нужны материалы."]), [
+		Vector3(7, 2, -5), Vector3(9, 2, -5), Vector3(9, 2, -8), Vector3(7, 2, -8)
+	])
+	_create_villager(parent, "merchant", "Лада", "Торговец", Vector3(-7, 2, 7), Color(0.43, 0.39, 0.62), PackedStringArray(["Добро пожаловать в деревню.", "Скоро здесь появится торговая лавка."]), [
+		Vector3(-7, 2, 7), Vector3(-9, 2, 7), Vector3(-9, 2, 10), Vector3(-7, 2, 10)
+	])
+	_create_villager(parent, "guard", "Ратибор", "Сторож", Vector3(7, 2, 7), Color(0.34, 0.42, 0.55), PackedStringArray(["Я слежу за порядком.", "На главной улице всё спокойно."]), [
+		Vector3(7, 2, 7), Vector3(9, 2, 7), Vector3(9, 2, 10), Vector3(7, 2, 10)
+	])
+	_create_villager(parent, "resident", "Ника", "Житель", Vector3(0, 2, 11), Color(0.64, 0.38, 0.44), PackedStringArray(["Я живу здесь уже давно.", "На площади часто встречаются соседи."]), [
+		Vector3(0, 2, 11), Vector3(3, 2, 11), Vector3(3, 2, 14), Vector3(0, 2, 14)
+	])
+
+
+static func _create_villager(
+	parent: Node3D,
+	id: String,
+	npc_name: String,
+	npc_role: String,
+	spawn_position: Vector3,
+	clothes_color: Color,
+	lines: PackedStringArray,
+	route: Array[Vector3]
+) -> void:
+	var villager := CharacterBody3D.new()
+	villager.name = "Villager_" + id.capitalize()
+	villager.set_script(VillagerScript)
+	villager.npc_id = id
+	villager.display_name = npc_name
+	villager.role = npc_role
+	villager.body_color = clothes_color
+	villager.dialogue_lines = lines
+	villager.patrol_points = route
+	villager.position = spawn_position
+	villager.set_meta("npc_id", id)
+	villager.set_meta("display_name", npc_name)
+	villager.set_meta("role", npc_role)
+	parent.add_child(villager)
 
 
 static func _material(color: Color) -> StandardMaterial3D:
