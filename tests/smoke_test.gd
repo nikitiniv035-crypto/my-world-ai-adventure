@@ -805,14 +805,21 @@ func _run_tests() -> void:
 		_fail("Player could not collect the selected stone resource node.")
 		return
 	print("SMOKE_STAGE_ROCK_HARVESTED")
+	# Let Godot process the resource node queued for deletion before the test
+	# inspects UI controls and reads the just-written world delta.
+	await process_frame
+	print("SMOKE_STAGE_ROCK_FREE_PROCESSED")
 	if player.inventory_state.count_item("stone") != 2 or not main_scene.removed_resources.has("stone_01"):
 		_fail("Stone collection did not update inventory and persisted resource state.")
 		return
+	print("SMOKE_STAGE_BEFORE_INVENTORY_UI_REFRESH")
 	build_ui._refresh_inventory_ui()
+	print("SMOKE_STAGE_AFTER_INVENTORY_UI_REFRESH")
 	var stone_button := build_ui.inventory_buttons.get("stone") as Button
 	if stone_button == null or not stone_button.text.contains("2"):
 		_fail("Inventory UI did not refresh the collected stone count.")
 		return
+	print("SMOKE_STAGE_BEFORE_RESOURCE_DELTA_READ")
 	var resource_delta_file := FileAccess.open(main_scene._world_delta_path(), FileAccess.READ)
 	if resource_delta_file == null:
 		_fail("Resource world delta could not be opened for persistence verification.")
