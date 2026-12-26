@@ -789,12 +789,14 @@ func _run_tests() -> void:
 	if not player.interact_with_tree(Vector2i(4, 0)):
 		_fail("Player could not harvest the tree selected by a screen tap.")
 		return
+	print("SMOKE_STAGE_TREE_HARVESTED")
 	if player.inventory_state.count_item("wood") != 10:
 		_fail("Tree harvest did not add three wood items to the existing inventory.")
 		return
 	if not player.interact_with_rock("stone_01"):
 		_fail("Player could not collect the selected stone resource node.")
 		return
+	print("SMOKE_STAGE_ROCK_HARVESTED")
 	if player.inventory_state.count_item("stone") != 2 or not main_scene.removed_resources.has("stone_01"):
 		_fail("Stone collection did not update inventory and persisted resource state.")
 		return
@@ -804,12 +806,14 @@ func _run_tests() -> void:
 		_fail("Inventory UI did not refresh the collected stone count.")
 		return
 	main_scene.removed_resources.clear()
+	print("SMOKE_STAGE_BEFORE_DELTA_RELOAD")
 	if not main_scene._load_world_delta():
 		_fail("Resource delta could not be reloaded from disk.")
 		return
 	if not main_scene.removed_resources.has("stone_01"):
 		_fail("Collected stone resource removal was not persisted in the world delta.")
 		return
+	print("SMOKE_STAGE_DELTA_RELOADED")
 	if player.inventory_state.count_item("wood") != 10 or player.inventory_state.count_item("stone") != 2:
 		_fail("Resource inventory did not survive player-state restoration.")
 	if not main_scene._save_player_state():
@@ -817,6 +821,7 @@ func _run_tests() -> void:
 		return
 	player.reset_inventory_state()
 	main_scene._restore_player_state()
+	print("SMOKE_STAGE_PLAYER_STATE_RESTORED")
 	if player.inventory_state.count_item("wood") != 10 or player.inventory_state.count_item("stone") != 2:
 		_fail("Collected wood/stone inventory did not survive player-state restoration.")
 		return
@@ -838,6 +843,7 @@ func _run_tests() -> void:
 	if FileAccess.file_exists(temporary_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
+	print("SMOKE_STAGE_COMPLETE")
 	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic world delta recovery; profile round-trip; world registry; default world creation; runtime world switching with independent seeds; isolated per-world player state persistence and seed validation.")
 	quit(0)
 
