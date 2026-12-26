@@ -120,3 +120,19 @@
   https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51899753834
 - Artifact предыдущего запуска: godot-validation-logs, ID 17893057831, SHA-256 002a8f3eb756463f250f803603fea94ef18f42b1343234d8257bf116df257460, хранится до 25.01.2027.
 - Результат нового smoke test ещё ожидается; до завершения CI утверждать, что тест прошёл, нельзя.
+
+
+## 2026-12-26 — Smoke test воксельного мира: PASS
+
+- Проверенный commit: 755e1ce722fca1cf9cbd048e2d6183f16e27d2d3.
+- GitHub Actions run: https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51899854360
+- Job ID: 160460554284.
+- Итог всего workflow: success.
+- Шаги import/script parsing, OpenGL runtime launch, voxel world smoke tests и upload logs завершились success.
+- Подтверждён вывод теста: SMOKE_TEST_OK: 9 chunks; merged mesh and collision exist for every chunk.
+- Проверены: загрузка главной сцены, создание контейнера Chunks, ровно 9 чанков, наличие у каждого чанка StaticBody3D, единой объединённой поверхности MeshInstance3D и CollisionShape3D.
+- Проверка строго завершает CI ошибкой при ERROR:, SCRIPT ERROR, Parse Error или SMOKE_TEST_FAILED. В текущем запуске таких сообщений нет.
+- Единственное сообщение Godot runtime: WARNING о невозможности изменить V-Sync в виртуальном Xvfb-драйвере; запуск успешен.
+- Архив логов: artifact godot-validation-logs, ID 17892269124, размер 1080 байт, SHA-256 4ef87901d1b75e59de0dd50d5e6998e2a1165c418c79e6901d66f08aee4ad260, доступен до 25.01.2027.
+- Это подтверждает работу генерации/создания мешей и коллизий в CI, но не подтверждает производительность, сенсорное управление, Android APK или работу на Xiaomi 14T.
+- Следующий шаг: потоковая подгрузка/выгрузка чанков при перемещении и базовая система препятствий с обходом.
