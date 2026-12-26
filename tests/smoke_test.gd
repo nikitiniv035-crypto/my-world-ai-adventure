@@ -88,6 +88,16 @@ func _run_tests() -> void:
 	if not main_scene._is_village_building_cell(Vector2i(-11, -11)):
 		_fail("Village building footprint is missing from pathfinding obstacle data.")
 		return
+	if village.get_node_or_null("FarmPlot") == null or village.get_node_or_null("Bench_West") == null or village.get_node_or_null("Bench_East") == null:
+		_fail("Village farm plot or public benches are missing.")
+		return
+	for lamp_name in ["Lamp_NorthWest", "Lamp_NorthEast", "Lamp_SouthWest", "Lamp_SouthEast"]:
+		if village.get_node_or_null(lamp_name) == null:
+			_fail("Village lighting object is missing: %s." % lamp_name)
+			return
+	if village.get_node("Workshop").get_node_or_null("Chimney") == null or village.get_node("Workshop").get_node_or_null("PorchCanopy") == null:
+		_fail("Building detail meshes are missing from the workshop.")
+		return
 
 	var villager_count := 0
 	var farmer: Node = null
