@@ -88,6 +88,30 @@ func _run_tests() -> void:
 	if not main_scene._is_village_building_cell(Vector2i(-11, -11)):
 		_fail("Village building footprint is missing from pathfinding obstacle data.")
 		return
+
+	var villager_count := 0
+	var farmer: Node = null
+	for village_child in village.get_children():
+		if village_child.is_in_group("villager_npc"):
+			villager_count += 1
+			if String(village_child.get_meta("npc_id", "")) == "farmer":
+				farmer = village_child
+	if villager_count != 5 or farmer == null:
+		_fail("Village must create five distinct NPCs, including the farmer.")
+		return
+	if not farmer.has_method("get_next_dialogue") or not farmer.has_method("face_position"):
+		_fail("Villager interaction methods are missing.")
+		return
+	if String(farmer.get_next_dialogue()).is_empty():
+		_fail("Villager local dialogue returned an empty line.")
+		return
+	if farmer.get("patrol_points").size() < 2:
+		_fail("Villager patrol route was not initialized.")
+		return
+	var workshop_info: Dictionary = main_scene.get_village_object_info("workshop")
+	if workshop_info.is_empty() or String(workshop_info.get("title", "")) != "Мастерская":
+		_fail("Village workshop local interaction information is missing.")
+		return
 	if absf(main_scene._vertex_height(20, 0) - 2.0) > 0.001:
 		_fail("The village build area must use a stable flat terrain baseline.")
 		return
