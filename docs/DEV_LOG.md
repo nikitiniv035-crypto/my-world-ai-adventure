@@ -718,3 +718,15 @@
 - Дополнительно зафиксирована ошибка самого workflow при добавлении ETC2/ASTC preflight: программная правка повредила YAML (незакрытая кавычка и дублированный хвост), GitHub создал run №6 `51910633824` без jobs. Workflow полностью переписан и проверен чтением содержимого; это не ошибка проекта/Android SDK.
 - Текущий статус: ожидается повторный Android export на preset с включённым ETC2/ASTC и иконкой, а также проверка чистого export log. Preliminary APK не считать финальным.
 - Физическое тестирование на Xiaomi 14T не выполнялось.
+
+
+### Android ARM64 debug APK — CI PASS
+
+- Финальный Android workflow run №11 `51910835538` на code head `abe99e81fa3e39dbfd35c6b3eaf04daca9a8870d` — SUCCESS.
+- Все шаги SUCCESS: Java 17, Android SDK, Platform/Build Tools 34, NDK 23.2.8568313, CMake 3.10.2.4988404, Godot 4.3 editor/templates, import, APK export, integrity check, signature verification, package metadata validation, artifact upload.
+- Export log не содержит `ERROR:`, `SCRIPT ERROR` или `Parse Error`. Предупреждение об отсутствующей иконке устранено: `icon.svg` импортируется и присутствует в APK; application label корректно отображается.
+- `apksigner`: v1, v2 и v3 signatures verified. `aapt`: package `com.myworld.aiadventure`, versionCode 1, versionName 0.1.0, compileSdkVersion 34, sdkVersion 21, targetSdkVersion 34, application label `MY WORLD — AI ADVENTURE`.
+- Artifact `my-world-android-debug-apk`: ID `17897214335`, размер 24,162,068 bytes, SHA-256 `d8eeab4ab6e2a66a3af8f7af8d1f43516a4b4b84abe4d8445422105d19e872c4`, хранение до 2027-01-25 06:44:26 UTC.
+- Обычный Godot validation workflow на том же project icon commit также SUCCESS: run №169 `51910835556`.
+- Android debug export pipeline можно считать работоспособным. Это временно подписанный debug APK; он не является release-сборкой и не должен использоваться для обновлений, подписанных иным ключом.
+- Следующий обязательный этап — скачать APK из artifact и установить на Xiaomi 14T. До физического запуска не утверждать, что сенсорное управление, производительность, графика и сохранения на Android подтверждены.
