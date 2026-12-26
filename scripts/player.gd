@@ -5,6 +5,8 @@ const InventoryStateScript = preload("res://scripts/inventory_state.gd")
 var inventory_state: RefCounted
 @export var move_speed := 4.5
 @export var stop_distance := 0.25
+@export_range(1, 48, 1) var inventory_slot_count := 24
+@export_range(1, 999, 1) var item_stack_limit := 99
 
 var path: PackedVector3Array = PackedVector3Array()
 var path_index := 0
@@ -17,15 +19,23 @@ var last_interaction_message := ""
 
 
 func _ready() -> void:
-	inventory_state = InventoryStateScript.new()
+	inventory_state = _create_inventory_state()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.35
 	shape.height = 1.8
 	$CollisionShape3D.shape = shape
 
 
+func _create_inventory_state() -> RefCounted:
+	return InventoryStateScript.new(inventory_slot_count, {
+		"wood": item_stack_limit,
+		"stone": item_stack_limit,
+		"dirt": item_stack_limit
+	})
+
+
 func reset_inventory_state() -> void:
-	inventory_state = InventoryStateScript.new()
+	inventory_state = _create_inventory_state()
 
 
 func reset_navigation() -> void:
@@ -81,16 +91,53 @@ func get_screen_interaction_target(point: Vector2) -> Dictionary:
 func place_block_at_target(target: Dictionary) -> bool:
 	if String(target.get("kind", "")) != "ground" or interaction_mode != "place":
 		return false
+	if inventory_state == null or inventory_state.count_item(selected_block_id) < 1:
+		last_interaction_message = "Недостаточно материала: %s" % selected_block_id
+		return false
 	var hit_position: Vector3 = target.get("position", Vector3.ZERO)
 	var block_cell := Vector3i(floori(hit_position.x), ceili(hit_position.y - 0.001), floori(hit_position.z))
-	return get_parent().place_block(block_cell, selected_block_id)
+	if not inventory_state.remove_item(selected_block_id, 1):
+		return false
+	if not get_parent().place_block(block_cell, selected_block_id):
+		inventory_state.add_item(selected_block_id, 1)
+		last_interaction_message = "Нельзя разместить блок в этой клетке"
+		return false
+	last_interaction_message = "Блок размещён"
+	return true
 
 
 func interact_with_tree(tree_cell: Vector2i) -> bool:
 	var world := get_parent()
-	if world == null or not world.has_method("harvest_tree_at"):
+	if world == null or not world.has_method("harvest_tree_at") or inventory_state == null:
 		return false
-	return world.harvest_tree_at(tree_cell)
+	if not inventory_state.can_add_item("wood", 3):
+		last_interaction_message = "Нет места для древесины"
+		return false
+	if not world.harvest_tree_at(tree_cell):
+		last_interaction_message = "Дерево недоступно"
+		return false
+	if inventory_state.add_item("wood", 3) != 0:
+		push_error("INVENTORY_TRANSACTION_FAILED: wood could not be committed after tree harvest.")
+		return false
+	last_interaction_message = "Получено: древесина ×3"
+	return true
+
+
+func interact_with_rock(resource_id: String) -> bool:
+	var world := get_parent()
+	if world == null or not world.has_method("harvest_rock_at") or inventory_state == null:
+		return false
+	if not inventory_state.can_add_item("stone", 2):
+		last_interaction_message = "Нет места для камня"
+		return false
+	if not world.harvest_rock_at(resource_id):
+		last_interaction_message = "Камень недоступен"
+		return false
+	if inventory_state.add_item("stone", 2) != 0:
+		push_error("INVENTORY_TRANSACTION_FAILED: stone could not be committed after rock harvest.")
+		return false
+	last_interaction_message = "Получено: камень ×2"
+	return true
 
 
 func set_interaction_mode(mode: String, block_id: String = "stone") -> void:
