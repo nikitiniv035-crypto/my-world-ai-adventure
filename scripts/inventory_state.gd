@@ -93,11 +93,14 @@ func load_dict(data: Dictionary) -> bool:
 	var incoming_slot_count: Variant = data.get("slot_count", null)
 	var incoming_limits: Variant = data.get("stack_limits", null)
 	var incoming_slots: Variant = data.get("slots", null)
-	if not incoming_slot_count is int or int(incoming_slot_count) < 0:
+	if not (incoming_slot_count is int or incoming_slot_count is float):
+		return false
+	var slot_count := int(incoming_slot_count)
+	if slot_count < 0 or float(incoming_slot_count) != float(slot_count):
 		return false
 	if not incoming_limits is Dictionary or not incoming_slots is Array:
 		return false
-	if incoming_slots.size() != int(incoming_slot_count):
+	if incoming_slots.size() != slot_count:
 		return false
 
 	var validated_limits: Dictionary = {}
