@@ -8,6 +8,14 @@ const TERRAIN_HEIGHT := 2.0
 const CHUNK_COUNT := WORLD_SIZE / CHUNK_SIZE
 const MIN_CHUNK := -CHUNK_COUNT / 2
 const MAX_CHUNK := MIN_CHUNK + CHUNK_COUNT - 1
+const MAX_PATH_EXPANSIONS := 8192
+
+const NEIGHBORS := [
+	Vector2i(1, 0), Vector2i(-1, 0),
+	Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(1, -1),
+	Vector2i(-1, 1), Vector2i(-1, -1)
+]
 
 var ground_material: StandardMaterial3D
 var chunks_root: Node3D
@@ -126,7 +134,219 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 	collision.shape = chunk_mesh.create_trimesh_shape()
 	ground.add_child(collision)
 
+	for z in range(CHUNK_SIZE):
+		for x in range(CHUNK_SIZE):
+			var cell := Vector2i(origin_x + x, origin_z + z)
+			if _is_obstacle_cell(cell):
+				_create_tree(ground, x, z)
+
 	return ground
+
+
+func _is_obstacle_cell(cell: Vector2i) -> bool:
+	if cell == Vector2i(4, 0):
+		return true
+	if absi(cell.x) < 3 and absi(cell.y) < 3:
+		return false
+
+	var hash_value := absi(cell.x * 73856093 + cell.y * 19349663 + WORLD_SEED)
+	return hash_value % 127 == 0
+
+
+func _create_tree(parent: Node3D, local_x: int, local_z: int) -> void:
+	var tree := StaticBody3D.new()
+	tree.name = "Obstacle_%d_%d" % [local_x, local_z]
+	tree.position = Vector3(local_x + 0.5, 0, local_z + 0.5)
+	parent.add_child(tree)
+
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.25
+	trunk_mesh.bottom_radius = 0.34
+	trunk_mesh.height = 2.4
+	var trunk_material := StandardMaterial3D.new()
+	trunk_material.albedo_color = Color(0.34, 0.20, 0.10)
+	trunk_mesh.material = trunk_material
+
+	var trunk := MeshInstance3D.new()
+	trunk.name = "Trunk"
+	trunk.mesh = trunk_mesh
+	trunk.position.y = TERRAIN_HEIGHT + 1.2
+	tree.add_child(trunk)
+
+	var trunk_shape := CylinderShape3D.new()
+	trunk_shape.radius = 0.43
+	trunk_shape.height = 2.4
+	var collision := CollisionShape3D.new()
+	collision.name = "CollisionShape3D"
+	collision.shape = trunk_shape
+	collision.position.y = TERRAIN_HEIGHT + 1.2
+	tree.add_child(collision)
+
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 0.95
+	crown_mesh.height = 1.9
+	var crown_material := StandardMaterial3D.new()
+	crown_material.albedo_color = Color(0.16, 0.39, 0.17)
+	crown_material.roughness = 1.0
+	crown_mesh.material = crown_material
+
+	var crown := MeshInstance3D.new()
+	crown.name = "Crown"
+	crown.mesh = crown_mesh
+	crown.position.y = TERRAIN_HEIGHT + 2.9
+	tree.add_child(crown)
+
+
+func find_path(from_position: Vector3, to_position: Vector3) -> PackedVector3Array:
+	var start := Vector2i(floori(from_position.x), floori(from_position.z))
+	var goal := Vector2i(floori(to_position.x), floori(to_position.z))
+
+	if not _is_inside_world(start) or not _is_inside_world(goal):
+		return PackedVector3Array()
+
+	start = _nearest_walkable_cell(start, 3)
+	goal = _nearest_walkable_cell(goal, 4)
+	if start.x < MIN_CHUNK * CHUNK_SIZE or goal.x < MIN_CHUNK * CHUNK_SIZE:
+		return PackedVector3Array()
+
+	var open_heap: Array = []
+	var came_from: Dictionary = {}
+	var g_score: Dictionary = {start: 0.0}
+	var closed: Dictionary = {}
+
+	_heap_push(open_heap, {"cell": start, "f": _heuristic(start, goal)})
+
+	var expansions := 0
+	while not open_heap.is_empty() and expansions < MAX_PATH_EXPANSIONS:
+		var entry: Dictionary = _heap_pop(open_heap)
+		var current: Vector2i = entry["cell"]
+
+		if closed.has(current):
+			continue
+		if current == goal:
+			return _reconstruct_path(came_from, start, goal, to_position)
+
+		closed[current] = true
+		expansions += 1
+
+		for offset in NEIGHBORS:
+			var next: Vector2i = current + offset
+			if not _is_inside_world(next) or _is_obstacle_cell(next) or closed.has(next):
+				continue
+
+			var diagonal := offset.x != 0 and offset.y != 0
+			if diagonal:
+				if _is_obstacle_cell(current + Vector2i(offset.x, 0)):
+					continue
+				if _is_obstacle_cell(current + Vector2i(0, offset.y)):
+					continue
+
+			var step_cost := 1.41421356 if diagonal else 1.0
+			var tentative_g: float = float(g_score[current]) + step_cost
+			if tentative_g >= float(g_score.get(next, INF)):
+				continue
+
+			came_from[next] = current
+			g_score[next] = tentative_g
+			_heap_push(open_heap, {
+				"cell": next,
+				"f": tentative_g + _heuristic(next, goal)
+			})
+
+	return PackedVector3Array()
+
+
+func _is_inside_world(cell: Vector2i) -> bool:
+	return (
+		cell.x >= MIN_CHUNK * CHUNK_SIZE
+		and cell.x < (MAX_CHUNK + 1) * CHUNK_SIZE
+		and cell.y >= MIN_CHUNK * CHUNK_SIZE
+		and cell.y < (MAX_CHUNK + 1) * CHUNK_SIZE
+	)
+
+
+func _nearest_walkable_cell(origin: Vector2i, radius: int) -> Vector2i:
+	if not _is_obstacle_cell(origin):
+		return origin
+
+	for distance in range(1, radius + 1):
+		for z in range(-distance, distance + 1):
+			for x in range(-distance, distance + 1):
+				if absi(x) != distance and absi(z) != distance:
+					continue
+				var candidate := origin + Vector2i(x, z)
+				if _is_inside_world(candidate) and not _is_obstacle_cell(candidate):
+					return candidate
+	return Vector2i(999999, 999999)
+
+
+func _heuristic(a: Vector2i, b: Vector2i) -> float:
+	var dx := absi(a.x - b.x)
+	var dz := absi(a.y - b.y)
+	return float(maxi(dx, dz)) + 0.41421356 * float(mini(dx, dz))
+
+
+func _reconstruct_path(
+	came_from: Dictionary,
+	start: Vector2i,
+	goal: Vector2i,
+	final_position: Vector3
+) -> PackedVector3Array:
+	var cells: Array[Vector2i] = [goal]
+	var cursor := goal
+	while cursor != start:
+		if not came_from.has(cursor):
+			return PackedVector3Array()
+		cursor = came_from[cursor]
+		cells.append(cursor)
+	cells.reverse()
+
+	var result := PackedVector3Array()
+	for index in range(1, cells.size()):
+		var cell := cells[index]
+		result.append(Vector3(cell.x + 0.5, TERRAIN_HEIGHT, cell.y + 0.5))
+
+	if result.is_empty() or Vector2(result[-1].x, result[-1].z).distance_to(Vector2(final_position.x, final_position.z)) > 0.2:
+		result.append(Vector3(final_position.x, TERRAIN_HEIGHT, final_position.z))
+	return result
+
+
+func _heap_push(heap: Array, entry: Dictionary) -> void:
+	heap.append(entry)
+	var index := heap.size() - 1
+	while index > 0:
+		var parent := (index - 1) / 2
+		if float(heap[parent]["f"]) <= float(heap[index]["f"]):
+			break
+		var temporary: Dictionary = heap[parent]
+		heap[parent] = heap[index]
+		heap[index] = temporary
+		index = parent
+
+
+func _heap_pop(heap: Array) -> Dictionary:
+	var first: Dictionary = heap[0]
+	var last: Dictionary = heap.pop_back()
+	if heap.is_empty():
+		return first
+	heap[0] = last
+
+	var index := 0
+	while true:
+		var left := index * 2 + 1
+		var right := left + 1
+		var smallest := index
+		if left < heap.size() and float(heap[left]["f"]) < float(heap[smallest]["f"]):
+			smallest = left
+		if right < heap.size() and float(heap[right]["f"]) < float(heap[smallest]["f"]):
+			smallest = right
+		if smallest == index:
+			break
+		var temporary: Dictionary = heap[index]
+		heap[index] = heap[smallest]
+		heap[smallest] = temporary
+		index = smallest
+	return first
 
 
 func _add_quad(
