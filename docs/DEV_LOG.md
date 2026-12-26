@@ -409,3 +409,16 @@
 
 - При просмотре исходника после предыдущего изменения обнаружен лишний уровень отступа у проверки наличия WorldPicker. Исправлен до запуска нового CI.
 - Коммит 5326115d10ad7b4f4561312740b33f76aef4c094 не считать проверенным.
+
+
+## 2026-12-26 — Выбор и переключение миров: CI PASS
+
+- Итоговый проверенный commit: cc86d0c3afb013f0f185bd7d630d87ce2836b339.
+- GitHub Actions run: https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51905674908 — SUCCESS.
+- Job ID: 160479089374.
+- Godot 4.3: import/script parsing — SUCCESS; main scene software OpenGL launch — SUCCESS; smoke tests — SUCCESS; upload logs — SUCCESS.
+- Smoke tests фактически проверяют создание UI WorldPicker, автоматическое создание первого мира, реестр стартового мира + двух отдельных миров, сохранение/чтение профиля, уникальные ID/Seed, отклонение дубликата и небезопасного ID, переключение runtime между двумя мирами с разными Seed.
+- Вывод smoke test: SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic height/block/obstacle delta save/load and backup recovery.
+- Artifact: godot-validation-logs, ID 17895960036, SHA-256 5966cdaaf919e90ff99582a4fa02bb2daf51475fc14b642ef43df0e723dbda06, хранится до 2027-01-25 05:54:43 UTC.
+- Диагностические неуспешные CI-запуски и причины сохранены выше: первый тест неверно предполагал прямое расположение WorldList; второй тест проверял UI до завершения отложенной инициализации; третий коммит исправил отступ в тесте. Итоговый run прошёл.
+- Предупреждение V-Sync относится к виртуальному Xvfb/Mesa драйверу. Android и Xiaomi 14T пока не тестировались.

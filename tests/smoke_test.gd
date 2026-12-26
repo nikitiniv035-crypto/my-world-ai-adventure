@@ -347,7 +347,7 @@ func _run_tests() -> void:
 	if FileAccess.file_exists(temporary_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic height/block/obstacle delta save/load and backup recovery.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic world delta recovery; profile round-trip; world registry; default world creation; runtime world switching with independent seeds.")
 	quit(0)
 
 
