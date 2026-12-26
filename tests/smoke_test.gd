@@ -330,6 +330,9 @@ func _run_tests() -> void:
 	if not SaveManager.create_world("ci_world_beta", "Test World B", 24680):
 		_fail("Second independent world could not be registered.")
 		return
+	if not SaveManager.create_world("ci_smoke_test", "Smoke Test World", 20261226):
+		_fail("Deterministic runtime smoke world could not be registered.")
+		return
 	if SaveManager.create_world("ci_world_alpha", "Duplicate", 999):
 		_fail("World registry accepted a duplicate world ID.")
 		return
@@ -364,7 +367,7 @@ func _run_tests() -> void:
 			_fail("Deleted world remained in the registry.")
 			return
 	var registered_worlds: Array[Dictionary] = SaveManager.list_worlds()
-	if registered_worlds.size() != 3:
+	if registered_worlds.size() != 4:
 		_fail("World registry did not return both independent worlds.")
 		return
 	var seed_by_id := {}
@@ -379,7 +382,8 @@ func _run_tests() -> void:
 	if picker.rename_button == null or picker.delete_button == null or picker.switch_dialog == null or picker.rename_dialog == null or picker.delete_dialog == null:
 		_fail("World picker management controls or confirmation dialogs are missing.")
 		return
-	var picker_active_id: String = String(picker.active_world_id)
+	var picker_active_id: String = String(main_scene.world_id)
+	picker.active_world_id = picker_active_id
 	picker._refresh_world_list(SaveManager.list_worlds(), picker_active_id)
 	var beta_picker_index := -1
 	for index in range(picker.world_list.item_count):
@@ -390,6 +394,7 @@ func _run_tests() -> void:
 	if beta_picker_index < 0:
 		_fail("World picker did not list the newly registered test world.")
 		return
+	picker.world_list.select(beta_picker_index)
 	picker._on_world_selected(beta_picker_index)
 	if not picker.switch_dialog.visible or main_scene.world_id != picker_active_id:
 		_fail("Selecting another world changed the active world without confirmation.")
