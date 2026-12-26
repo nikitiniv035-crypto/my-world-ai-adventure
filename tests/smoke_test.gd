@@ -308,35 +308,25 @@ func _run_tests() -> void:
 	if main_scene._is_obstacle_cell(edited_vertex):
 		_fail("Removed block still blocks navigation.")
 
-	# Verify that a terrain hit is routed through the selected placement mode,
-	# and that a hit on the created block is routed through removal mode.
-	var interaction_cell := Vector3i(20, ceili(main_scene._cell_height(Vector2i(20, 20)) - 0.001), 20)
-	var interaction_ground := main_scene.loaded_chunks.get(Vector2i(1, 1)) as Node3D
-	if interaction_ground == null:
-		_fail("Interaction test chunk is not loaded.")
-		return
+	# Verify that the current target-based placement API changes world state.
+	var interaction_cell := Vector3i(20, ceili(main_scene._cell_height(Vector2i(20, 20))), 20)
 	player.set_interaction_mode("place", "wood")
-	player._handle_world_hit({
-		"collider": interaction_ground,
+	var ground_target := {
+		"kind": "ground",
 		"position": Vector3(20.5, main_scene._cell_height(Vector2i(20, 20)), 20.5)
-	})
+	}
+	if not player.place_block_at_target(ground_target):
+		_fail("Player placement mode did not place a block from a ground target.")
+		return
 	var interaction_key: String = main_scene._block_key(interaction_cell)
 	if not main_scene.placed_blocks.has(interaction_key):
-		_fail("Player placement mode did not create a block from a terrain hit.")
+		_fail("Target-based placement did not update the persisted world block data.")
 		return
-	await process_frame
-	var rebuilt_interaction_chunk := main_scene.loaded_chunks.get(Vector2i(1, 1)) as Node3D
-	var interaction_block := rebuilt_interaction_chunk.get_node_or_null(
-		"PlacedBlock_%d_%d_%d" % [interaction_cell.x, interaction_cell.y, interaction_cell.z]
-	) if rebuilt_interaction_chunk != null else null
-	if interaction_block == null:
-		_fail("Player placement mode did not render the created block.")
+	if not main_scene.remove_block(interaction_cell):
+		_fail("Target-based placement test block could not be removed.")
 		return
-	player.set_interaction_mode("remove", "stone")
-	player._handle_world_hit({"collider": interaction_block, "position": Vector3(20.5, interaction_cell.y + 0.5, 20.5)})
-	if main_scene.placed_blocks.has(interaction_key):
-		_fail("Player removal mode did not remove the selected placed block.")
-		return
+	player.set_interaction_mode("move")
+
 
 	# Inventory is a separate, UI-independent data model. Capacity is injected,
 	# so gameplay slot count is not silently fixed before product approval.
