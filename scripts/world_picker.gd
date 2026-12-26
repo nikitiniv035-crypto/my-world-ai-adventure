@@ -176,6 +176,7 @@ func _on_world_selected(index: int) -> void:
 
 
 func _confirm_pending_world_switch() -> void:
+	switch_dialog.hide()
 	var metadata := pending_world_metadata.duplicate(true)
 	pending_world_metadata.clear()
 	if metadata.is_empty() or not _apply_world(metadata):
@@ -183,6 +184,7 @@ func _confirm_pending_world_switch() -> void:
 
 
 func _cancel_pending_world_switch() -> void:
+	switch_dialog.hide()
 	pending_world_metadata.clear()
 	_restore_active_selection()
 
@@ -234,6 +236,7 @@ func _on_rename_world() -> void:
 
 
 func _confirm_rename_world() -> void:
+	rename_dialog.hide()
 	var target_id := pending_rename_world_id
 	pending_rename_world_id = ""
 	if target_id.is_empty():
@@ -247,6 +250,7 @@ func _confirm_rename_world() -> void:
 
 
 func _cancel_pending_rename() -> void:
+	rename_dialog.hide()
 	pending_rename_world_id = ""
 
 
@@ -270,6 +274,7 @@ func _on_delete_world() -> void:
 
 
 func _confirm_delete_world() -> void:
+	delete_dialog.hide()
 	var target_id := pending_delete_world_id
 	pending_delete_world_id = ""
 	if target_id.is_empty() or target_id == active_world_id:
@@ -284,6 +289,7 @@ func _confirm_delete_world() -> void:
 
 
 func _cancel_pending_delete() -> void:
+	delete_dialog.hide()
 	pending_delete_world_id = ""
 	_restore_active_selection()
 
