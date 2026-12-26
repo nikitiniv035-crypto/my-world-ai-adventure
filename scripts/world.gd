@@ -251,11 +251,6 @@ func _save_world_delta() -> bool:
 		"world_seed": WORLD_SEED,
 		"height_overrides": height_overrides
 	}
-	var file := FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		push_error("WORLD_DELTA_SAVE_FAILED: could not open %s" % path)
-		return false
-
 	var content := JSON.stringify(data, "\t")
 	var temporary_path := path + ".tmp"
 	var backup_path := path + ".bak"
