@@ -1156,3 +1156,10 @@
 - Godot validation run №276, ID `51967371809`, commit `04c9753aad9a4951f6c942844add43f05a2c5d47` — SUCCESS; full smoke log contains `SMOKE_TEST_OK`, including run toggle enable/disable assertions.
 - Android run №78, ID `51967371912`, for the sprint-enabled commit was still running at the time of this log update.
 - Physical run speed, frame pacing and heat on Xiaomi 14T are not tested.
+
+
+### Android export для sprint-enabled сборки
+
+- Android workflow run №78, ID `51967371912`, commit `04c9753aad9a4951f6c942844add43f05a2c5d47` — SUCCESS.
+- ARM64 debug APK экспортирован, package/signature/metadata checks прошли. Это подтверждает сборку, но не установку и не runtime на устройстве.
+- APK не устанавливался. Старая версия на телефоне не удалялась. Проблема постоянной подписи остаётся открытой.
