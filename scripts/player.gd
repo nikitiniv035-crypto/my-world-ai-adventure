@@ -48,17 +48,35 @@ func set_touch_direction(direction: Vector2, pressed: bool) -> void:
 		touch_direction = direction.normalized()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	var point := Vector2.ZERO
-	var pressed := false
-	if event is InputEventScreenTouch and event.pressed:
-		point = event.position
-		pressed = true
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		point = event.position
-		pressed = true
-	if pressed and touch_direction == Vector2.ZERO:
-		_choose_ground_point(point)
+func get_screen_interaction_target(point: Vector2) -> Dictionary:
+	var origin := camera.project_ray_origin(point)
+	var end := origin + camera.project_ray_normal(point) * 500.0
+	var query := PhysicsRayQueryParameters3D.create(origin, end)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {}
+	var collider: Object = hit.get("collider")
+	if collider is Node and collider.is_in_group("harvestable_tree"):
+		return {"kind": "tree", "tree_cell": collider.get_meta("tree_cell", Vector2i.ZERO)}
+	if collider is Node and collider.is_in_group("terrain_ground"):
+		return {"kind": "ground", "position": hit.get("position", Vector3.ZERO)}
+	return {"kind": "object", "collider": collider}
+
+
+func place_block_at_target(target: Dictionary) -> bool:
+	if String(target.get("kind", "")) != "ground" or interaction_mode != "place":
+		return false
+	var hit_position: Vector3 = target.get("position", Vector3.ZERO)
+	var block_cell := Vector3i(floori(hit_position.x), ceili(hit_position.y - 0.001), floori(hit_position.z))
+	return get_parent().place_block(block_cell, selected_block_id)
+
+
+func interact_with_tree(tree_cell: Vector2i) -> bool:
+	var world := get_parent()
+	if world == null or not world.has_method("harvest_tree_at"):
+		return false
+	return world.harvest_tree_at(tree_cell)
 
 
 func set_interaction_mode(mode: String, block_id: String = "stone") -> void:
@@ -70,77 +88,6 @@ func set_interaction_mode(mode: String, block_id: String = "stone") -> void:
 	selected_block_id = block_id
 	has_destination = false
 	path.clear()
-
-
-func _choose_ground_point(point: Vector2) -> void:
-	var origin := camera.project_ray_origin(point)
-	var end := origin + camera.project_ray_normal(point) * 500.0
-	var query := PhysicsRayQueryParameters3D.create(origin, end)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return
-	_handle_world_hit(hit)
-
-
-func _handle_world_hit(hit: Dictionary) -> void:
-	if hit.is_empty():
-		return
-
-	var collider: Object = hit.get("collider")
-	if collider == null:
-		return
-	var world := get_parent()
-
-	if interaction_mode == "place":
-		if collider is Node and collider.is_in_group("terrain_ground"):
-			var hit_position: Vector3 = hit.get("position", Vector3.ZERO)
-			var block_cell := Vector3i(
-				floori(hit_position.x),
-				ceili(hit_position.y - 0.001),
-				floori(hit_position.z)
-			)
-			world.place_block(block_cell, selected_block_id)
-		return
-
-	if interaction_mode == "remove":
-		if collider is Node and collider.has_meta("placed_block_cell"):
-			var block_cell: Vector3i = collider.get_meta("placed_block_cell")
-			world.remove_block(block_cell)
-		return
-
-	if not collider is Node or not collider.is_in_group("terrain_ground"):
-		return
-	if not world.has_method("find_path"):
-		return
-
-	var hit_position: Vector3 = hit.get("position", Vector3.ZERO)
-	var new_path: PackedVector3Array = world.find_path(global_position, hit_position)
-	if new_path.is_empty():
-		has_destination = false
-		path.clear()
-		return
-
-	path = new_path
-	path_index = 0
-	has_destination = true
-
-
-func interact() -> bool:
-	var world := get_parent()
-	if world == null or not world.has_method("harvest_nearby_tree"):
-		last_interaction_message = "Здесь пока нечего собирать"
-		return false
-	var forward: Vector3 = -$Visual.global_basis.z
-	forward.y = 0.0
-	if forward.length_squared() < 0.001:
-		forward = Vector3.FORWARD
-	var harvested: bool = world.harvest_nearby_tree(global_position, forward.normalized(), 2.8)
-	if harvested:
-		last_interaction_message = "Дерево срублено"
-	else:
-		last_interaction_message = "Подойдите ближе к дереву и повернитесь к нему"
-	return harvested
 
 
 func _physics_process(delta: float) -> void:
