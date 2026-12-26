@@ -116,8 +116,12 @@ func _run_tests() -> void:
 	if first_farmer_line.is_empty():
 		_fail("Villager local dialogue returned an empty line.")
 		return
-	farmer.position.x += 0.75
-	var expected_farmer_position := farmer.position
+	var farmer_body := farmer as CharacterBody3D
+	if farmer_body == null:
+		_fail("Farmer NPC is not a CharacterBody3D.")
+		return
+	farmer_body.position.x += 0.75
+	var expected_farmer_position: Vector3 = farmer_body.position
 	if not main_scene.save_all_villager_states():
 		_fail("Villager states could not be written to the world delta.")
 		return
@@ -129,7 +133,8 @@ func _run_tests() -> void:
 	await process_frame
 	village = main_scene.get_node_or_null("Village") as Node3D
 	farmer = village.get_node_or_null("Villager_Farmer") if village != null else null
-	if farmer == null or farmer.position.distance_to(expected_farmer_position) > 0.1:
+	var restored_farmer_body := farmer as CharacterBody3D
+	if restored_farmer_body == null or restored_farmer_body.position.distance_to(expected_farmer_position) > 0.1:
 		_fail("Villager position was not restored after rebuilding the village.")
 		return
 	if String(farmer.get_next_dialogue()) == first_farmer_line:
