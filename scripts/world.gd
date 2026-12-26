@@ -147,6 +147,7 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
+	ground.add_to_group("terrain_ground")
 	ground.position = Vector3(origin_x, 0, origin_z)
 	parent.add_child(ground)
 
