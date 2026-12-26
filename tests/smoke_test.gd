@@ -250,6 +250,39 @@ func _run_tests() -> void:
 		_fail("Player removal mode did not remove the selected placed block.")
 		return
 
+	# Inventory is a separate, UI-independent data model. Capacity is injected,
+	# so gameplay slot count is not silently fixed before product approval.
+	var InventoryScript = load("res://scripts/inventory_state.gd")
+	var inventory = InventoryScript.new(3, {"wood": 10, "stone": 5})
+	if inventory.add_item("wood", 17) != 0:
+		_fail("Inventory did not accept a valid multi-stack addition.")
+		return
+	if inventory.count_item("wood") != 17:
+		_fail("Inventory stack merge/count is incorrect.")
+		return
+	if inventory.add_item("stone", 6) != 1:
+		_fail("Inventory did not report the unaccepted remainder.")
+		return
+	if not inventory.remove_item("wood", 12) or inventory.count_item("wood") != 5:
+		_fail("Inventory removal across stacks is incorrect.")
+		return
+	var inventory_snapshot: Dictionary = inventory.to_dict()
+	var restored_inventory = InventoryScript.new(3, {"wood": 10, "stone": 5})
+	if not restored_inventory.load_dict(inventory_snapshot):
+		_fail("Inventory snapshot could not be restored.")
+		return
+	if restored_inventory.count_item("wood") != 5 or restored_inventory.count_item("stone") != 5:
+		_fail("Restored inventory contents do not match the saved snapshot.")
+		return
+	var invalid_snapshot := inventory_snapshot.duplicate(true)
+	invalid_snapshot["slots"][0] = {"item_id": "wood", "amount": 999}
+	if restored_inventory.load_dict(invalid_snapshot):
+		_fail("Inventory accepted a stack exceeding its configured limit.")
+		return
+	if restored_inventory.count_item("wood") != 5:
+		_fail("Rejected inventory data partially modified live state.")
+		return
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	if FileAccess.file_exists(backup_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
