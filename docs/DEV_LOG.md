@@ -707,3 +707,14 @@
 - Исправление: в `project.godot` включено `textures/vram_compression/import_etc2_astc=true`; workflow теперь предварительно проверяет наличие этой настройки. Это целевой Android texture import override, а не изменение рендерера.
 - Документация `docs/ANDROID_BUILD.md` обновлена. Следующий export должен повторно импортировать ресурсы с ETC2/ASTC и затем собрать APK.
 - Artifact APK не создавался; требуется новый Android workflow run.
+
+
+### Первый Android APK получен; исправление предупреждения и workflow
+
+- Android workflow run №5 `51910629418` на commit `c5f64093ab0601ff810ba645e85f3a05fae7c855` — SUCCESS: SDK/NDK/CMake, Godot 4.3 templates, import, APK export, ZIP integrity, apksigner and aapt all completed.
+- Получен preliminary artifact `my-world-android-debug-apk`: ID `17897825986`, размер 23,970,616 bytes, SHA-256 `c56add708d98f9b4589e701ac9345d700bb6833f245f187131d5e62870449b5d`, срок хранения до 2027-01-25 06:42:28 UTC.
+- `aapt` подтвердил package `com.myworld.aiadventure`, versionCode 1, versionName 0.1.0, compileSdkVersion 34. `apksigner` подтвердил v2 и v3 signatures.
+- В Godot export log присутствовало `ERROR: No project icon specified`, хотя APK был создан и проверен. Добавлена оригинальная SVG-иконка `icon.svg`, `project.godot` указывает её как project icon; workflow теперь проверяет экспортный лог и не пропускает подобные сообщения.
+- Дополнительно зафиксирована ошибка самого workflow при добавлении ETC2/ASTC preflight: программная правка повредила YAML (незакрытая кавычка и дублированный хвост), GitHub создал run №6 `51910633824` без jobs. Workflow полностью переписан и проверен чтением содержимого; это не ошибка проекта/Android SDK.
+- Текущий статус: ожидается повторный Android export на preset с включённым ETC2/ASTC и иконкой, а также проверка чистого export log. Preliminary APK не считать финальным.
+- Физическое тестирование на Xiaomi 14T не выполнялось.
