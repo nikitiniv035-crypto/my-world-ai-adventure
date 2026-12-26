@@ -112,7 +112,7 @@ func _process(delta: float) -> void:
 
 
 func _player_state_payload() -> Dictionary:
-	if player == null:
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
 		return {}
 	return {
 		"player_position": [
@@ -124,13 +124,13 @@ func _player_state_payload() -> Dictionary:
 
 
 func _save_player_state() -> bool:
-	if player == null:
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
 		return false
 	return SaveManager.save_world_state(world_id, world_seed, _player_state_payload())
 
 
 func _restore_player_state() -> void:
-	if player == null:
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
 		return
 	var state := SaveManager.load_world_state(world_id, world_seed)
 	var position: Variant = state.get("player_position", null)
@@ -144,7 +144,7 @@ func _restore_player_state() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
-		if _world_initialized and player != null:
+		if _world_initialized and player != null and is_instance_valid(player) and player.is_inside_tree():
 			_save_player_state()
 
 
