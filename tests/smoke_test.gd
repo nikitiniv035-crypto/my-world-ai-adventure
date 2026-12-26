@@ -374,14 +374,14 @@ func _run_tests() -> void:
 	if inventory.count_item("wood") != 17:
 		_fail("Inventory stack merge/count is incorrect.")
 		return
+	if inventory.add_item("stone", 6) != 1:
+		_fail("Inventory did not report the unaccepted remainder.")
+		return
 	if not inventory.can_add_item("wood", 3) or inventory.can_add_item("wood", 4):
 		_fail("Inventory capacity preflight did not calculate partial-stack space correctly.")
 		return
 	if inventory.can_add_item("stone", 1):
 		_fail("Inventory capacity preflight accepted an item when all slots were full.")
-		return
-	if inventory.add_item("stone", 6) != 1:
-		_fail("Inventory did not report the unaccepted remainder.")
 		return
 	if not inventory.remove_item("wood", 12) or inventory.count_item("wood") != 5:
 		_fail("Inventory removal across stacks is incorrect.")
