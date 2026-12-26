@@ -11,6 +11,7 @@ func _run_tests() -> void:
 		return
 
 	var main_scene := packed_scene.instantiate()
+	main_scene.world_id = "ci_smoke_test"
 	root.add_child(main_scene)
 	await process_frame
 	await process_frame
@@ -107,7 +108,29 @@ func _run_tests() -> void:
 
 	if not _check_chunk_contents(chunks):
 		return
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded rolling terrain; heightmap collision; tree collision; A* detour; player movement.")
+
+	var edited_vertex := Vector2i(12, 12)
+	var original_height: float = main_scene._vertex_height(edited_vertex.x, edited_vertex.y)
+	if not main_scene.set_terrain_vertex_height(edited_vertex, original_height + 0.45):
+		_fail("Terrain edit could not be saved to the world delta.")
+		return
+	if absf(main_scene._vertex_height(edited_vertex.x, edited_vertex.y) - (original_height + 0.45)) > 0.001:
+		_fail("Terrain height override was not applied.")
+		return
+	var save_path: String = main_scene._world_delta_path()
+	if not FileAccess.file_exists(save_path):
+		_fail("World delta save file was not created.")
+		return
+	main_scene.height_overrides.clear()
+	if not main_scene._load_world_delta():
+		_fail("World delta could not be loaded again.")
+		return
+	if absf(main_scene._vertex_height(edited_vertex.x, edited_vertex.y) - (original_height + 0.45)) > 0.001:
+		_fail("Reloaded terrain height override does not match the saved value.")
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded rolling terrain; heightmap collision; tree collision; A* detour; player movement; world delta save/load.")
 	quit(0)
 
 
