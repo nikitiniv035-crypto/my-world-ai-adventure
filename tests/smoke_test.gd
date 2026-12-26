@@ -503,6 +503,38 @@ func _run_tests() -> void:
 	if main_scene.activate_world("ci_world_alpha", 13579) == false or main_scene.world_id != "ci_world_alpha":
 		_fail("Runtime could not switch between independent worlds.")
 		return
+
+	# A world with no prior player_state must not inherit another world's inventory.
+	if main_scene.activate_world("ci_smoke_test", 20261226) == false:
+		_fail("Runtime could not return to the original smoke-test world.")
+		return
+	player = main_scene.get_node_or_null("Player") as CharacterBody3D
+	if player.inventory_state.count_item("wood") != 7:
+		_fail("Returning to World A did not restore its independent inventory.")
+		return
+	if main_scene.activate_world("ci_world_beta", 24680) == false:
+		_fail("Runtime could not switch back to World B.")
+		return
+	if player.inventory_state.count_item("wood") != 0:
+		_fail("World B inherited World A inventory instead of starting empty.")
+		return
+	var beta_runtime_inventory = InventoryScript.new(2, {"stone": 5})
+	if beta_runtime_inventory.add_item("stone", 3) != 0:
+		_fail("World B inventory setup failed.")
+		return
+	player.inventory_state = beta_runtime_inventory
+	if main_scene.activate_world("ci_smoke_test", 20261226) == false:
+		_fail("Runtime could not return to World A after editing World B inventory.")
+		return
+	if player.inventory_state.count_item("wood") != 7 or player.inventory_state.count_item("stone") != 0:
+		_fail("World A inventory was contaminated by World B changes.")
+		return
+	if main_scene.activate_world("ci_world_beta", 24680) == false:
+		_fail("Runtime could not restore World B after switching away.")
+		return
+	if player.inventory_state.count_item("stone") != 3 or player.inventory_state.count_item("wood") != 0:
+		_fail("World B inventory did not remain independent after switching.")
+		return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://profile/profile.json"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://worlds/index.json"))
 
