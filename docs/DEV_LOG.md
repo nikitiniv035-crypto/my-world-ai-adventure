@@ -673,3 +673,13 @@
 - Artifact 17896988468, SHA-256 `8d8ac5365339ac6384de96acc9a8a7bfd90b1b52e6b732d45f7d9dc65437c83f`, хранение до 2027-01-25 06:35:19 UTC.
 - Ограничение: главное меню пока содержит только «Продолжить игру» и «Игровые миры»; настройки, редактор героя и другие экраны не добавлялись. Не имитировать готовность этих функций.
 - Проверка выполнена в Godot 4.3 на Linux software OpenGL; Android export и Xiaomi 14T ещё не тестировались.
+
+
+## 2026-12-26 — Подготовка бесплатной Android ARM64 debug-сборки
+
+- Добавлен `export_presets.cfg` с preset `Android Debug`: package ID `com.myworld.aiadventure`, version `0.1.0`/code 1, ARM64-only, min SDK 24, target SDK 34, Compatibility renderer/OpenGL ES, без INTERNET permission и без Android Auto Backup. Package ID фиксируется как идентификатор приложения; его изменение после установки приведёт к отдельному приложению и каталогу данных.
+- Добавлен `.github/workflows/android-debug.yml`: GitHub-hosted Ubuntu runner, JDK 17, Android SDK Platform 34, Build Tools 34.0.0, NDK 23.2.8568313, CMake 3.10.2.4988404, matching Godot 4.3 export templates. Используется встроенный debug template, временный debug keystore создаётся в runner; секреты и постоянный ключ в репозиторий не добавляются.
+- Workflow проверяет import, export, наличие APK, целостность ZIP, подпись `apksigner` и package ID через `aapt`; APK и логи публикуются как artifact на 30 дней. Запуск ручной или при изменениях preset/workflow/project/scenes/scripts/tests в develop/** и feature/**.
+- Добавлен `docs/ANDROID_BUILD.md` с инструкциями запуска, настройками, ограничениями debug-подписи и чек-листом физического тестирования Xiaomi 14T.
+- В workflow исправлена обработка SIGPIPE при закрытии `sdkmanager --licenses`; установка SDK всё равно завершится ошибкой, если лицензии/пакеты не приняты/не установлены.
+- Статус: ожидается первый CI export. Не объявлять APK готовым, пока workflow не завершится SUCCESS и не будет проверен артефакт. Даже успешный export не является физическим тестом на Xiaomi 14T.
