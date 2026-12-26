@@ -114,23 +114,45 @@ func _run_tests() -> void:
 	if not main_scene.set_terrain_vertex_height(edited_vertex, original_height + 0.45):
 		_fail("Terrain edit could not be saved to the world delta.")
 		return
-	if absf(main_scene._vertex_height(edited_vertex.x, edited_vertex.y) - (original_height + 0.45)) > 0.001:
-		_fail("Terrain height override was not applied.")
+	if not main_scene.set_terrain_vertex_height(edited_vertex, original_height + 0.65):
+		_fail("Updated terrain edit could not replace the previous save.")
 		return
+	var saved_height := original_height + 0.65
 	var save_path: String = main_scene._world_delta_path()
+	var backup_path := save_path + ".bak"
+	var temporary_path := save_path + ".tmp"
 	if not FileAccess.file_exists(save_path):
 		_fail("World delta save file was not created.")
 		return
+	if FileAccess.file_exists(backup_path) or FileAccess.file_exists(temporary_path):
+		_fail("Temporary or backup files were not cleaned after a successful save.")
+		return
+
+	var backup_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(save_path),
+		ProjectSettings.globalize_path(backup_path)
+	)
+	if backup_error != OK:
+		_fail("Could not simulate interrupted world delta replacement.")
+		return
+
 	main_scene.height_overrides.clear()
 	if not main_scene._load_world_delta():
-		_fail("World delta could not be loaded again.")
+		_fail("World delta backup could not be restored.")
 		return
-	if absf(main_scene._vertex_height(edited_vertex.x, edited_vertex.y) - (original_height + 0.45)) > 0.001:
-		_fail("Reloaded terrain height override does not match the saved value.")
+	if not FileAccess.file_exists(save_path):
+		_fail("World delta backup recovery did not restore the primary file.")
+		return
+	if absf(main_scene._vertex_height(edited_vertex.x, edited_vertex.y) - saved_height) > 0.001:
+		_fail("Recovered terrain height override does not match the saved value.")
 		return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
+	if FileAccess.file_exists(temporary_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded rolling terrain; heightmap collision; tree collision; A* detour; player movement; world delta save/load.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded rolling terrain; heightmap collision; tree collision; A* detour; player movement; atomic world delta save/load and backup recovery.")
 	quit(0)
 
 
