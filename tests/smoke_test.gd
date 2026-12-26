@@ -357,10 +357,16 @@ func _run_tests() -> void:
 	main_scene = packed_scene.instantiate()
 	main_scene.world_id = "ci_smoke_test"
 	root.add_child(main_scene)
-	await process_frame
-	await process_frame
 	player = main_scene.get_node_or_null("Player") as CharacterBody3D
-	if player == null or player.inventory_state == null:
+	if player == null:
+		_fail("Player node was not initialized after scene recreation.")
+		return
+	# Freeze physics before the first frame so gravity/floor settling cannot alter
+	# the persisted coordinates while this persistence assertion is running.
+	player.set_physics_process(false)
+	await process_frame
+	await process_frame
+	if player.inventory_state == null:
 		_fail("Player inventory model was not initialized after scene recreation.")
 		return
 	if player.inventory_state.count_item("wood") != 7:
