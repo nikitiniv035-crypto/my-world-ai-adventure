@@ -131,6 +131,14 @@ func _run_tests() -> void:
 	if player == null:
 		_fail("Player node is missing.")
 		return
+	var player_visual := player.get_node_or_null("Visual") as Node3D
+	if player_visual == null or player_visual.get_node_or_null("Torso") == null or player_visual.get_node_or_null("Head") == null:
+		_fail("Player is still a placeholder; torso and head model parts are required.")
+		return
+	for limb_name in ["LeftArm", "RightArm", "LeftLeg", "RightLeg"]:
+		if player_visual.get_node_or_null(limb_name) == null:
+			_fail("Player character model is missing articulated limb: %s." % limb_name)
+			return
 
 	var build_ui := main_scene.get_node_or_null("BuildUI")
 	if build_ui == null or not build_ui.has_method("_open_build_picker"):
