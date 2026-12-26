@@ -172,6 +172,7 @@ func _run_tests() -> void:
 		return
 
 	main_scene._rebuild_loaded_chunks()
+	await process_frame
 	var origin_chunk: Node3D
 	for chunk in chunks.get_children():
 		if chunk.position == Vector3.ZERO:
