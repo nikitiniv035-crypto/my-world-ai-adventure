@@ -1146,3 +1146,13 @@
 - Анимация рук/ног героя ускоряется и увеличивает амплитуду при беге.
 - Smoke test проверяет переключение sprint on/off и синхронное изменение текста кнопки.
 - CI ожидает результата. Переключатель не изменяет базовую скорость ходьбы и не вводит tap-to-move.
+
+
+## 2026-12-26 — Анимация ног NPC и мобильный бег: Godot CI PASS
+
+- Godot validation run №274, ID `51967049020`, commit `908e1c3f320d4e8ab98383da191d1cbde17670f8` — SUCCESS: NPC leg pivots and idle/patrol animation passed smoke test.
+- Android run №76, ID `51967048953`, тот же commit — SUCCESS: ARM64 APK export и metadata checks прошли.
+- Added mobile run toggle «БЕГ», speed multiplier 1.55×, increased limb animation rate/amplitude. Fixed deceleration to use the same active speed multiplier on both axes.
+- Godot validation run №276, ID `51967371809`, commit `04c9753aad9a4951f6c942844add43f05a2c5d47` — SUCCESS; full smoke log contains `SMOKE_TEST_OK`, including run toggle enable/disable assertions.
+- Android run №78, ID `51967371912`, for the sprint-enabled commit was still running at the time of this log update.
+- Physical run speed, frame pacing and heat on Xiaomi 14T are not tested.
