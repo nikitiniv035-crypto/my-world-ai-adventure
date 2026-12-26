@@ -1,7 +1,7 @@
 extends Node3D
 
 const WORLD_SIZE := 256
-const WORLD_SEED := 20261226
+@export var world_seed: int = 20261226
 const CHUNK_SIZE := 16
 const LOAD_RADIUS := 1
 const TERRAIN_HEIGHT := 2.0
@@ -39,7 +39,7 @@ func _ready() -> void:
 	ground_material.roughness = 1.0
 
 	terrain_noise = FastNoiseLite.new()
-	terrain_noise.seed = WORLD_SEED
+	terrain_noise.seed = world_seed
 	terrain_noise.frequency = 0.035
 	terrain_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	terrain_noise.fractal_octaves = 3
@@ -121,7 +121,7 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 		for x in range(CHUNK_SIZE):
 			var world_x := origin_x + x
 			var world_z := origin_z + z
-			var hash_value := absi(world_x * 17 + world_z * 31 + WORLD_SEED) % 9
+			var hash_value := absi(world_x * 17 + world_z * 31 + world_seed) % 9
 			var tint := 0.94 + float(hash_value) * 0.01
 			var grass := Color(0.27 * tint, 0.56 * tint, 0.23 * tint)
 
@@ -235,7 +235,7 @@ func _load_world_delta() -> bool:
 	if int(data.get("schema_version", 0)) != WORLD_DELTA_SCHEMA:
 		push_error("WORLD_DELTA_LOAD_FAILED: unsupported schema version.")
 		return false
-	if int(data.get("world_seed", -1)) != WORLD_SEED:
+	if int(data.get("world_seed", -1)) != world_seed:
 		push_error("WORLD_DELTA_LOAD_FAILED: World Seed mismatch; refusing to apply edits.")
 		return false
 
@@ -262,7 +262,7 @@ func _save_world_delta() -> bool:
 
 	var data := {
 		"schema_version": WORLD_DELTA_SCHEMA,
-		"world_seed": WORLD_SEED,
+		"world_seed": world_seed,
 		"height_overrides": height_overrides,
 		"placed_blocks": placed_blocks,
 		"removed_obstacles": removed_obstacles
@@ -353,7 +353,7 @@ func _is_generated_tree_cell(cell: Vector2i) -> bool:
 		return true
 	if absi(cell.x) < 3 and absi(cell.y) < 3:
 		return false
-	var hash_value := absi(cell.x * 73856093 + cell.y * 19349663 + WORLD_SEED)
+	var hash_value := absi(cell.x * 73856093 + cell.y * 19349663 + world_seed)
 	return hash_value % 127 == 0
 
 

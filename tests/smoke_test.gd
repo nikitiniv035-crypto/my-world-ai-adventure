@@ -283,6 +283,40 @@ func _run_tests() -> void:
 		_fail("Rejected inventory data partially modified live state.")
 		return
 
+	# Profile and world registry are independent of any loaded scene/world.
+	var SaveManager = load("res://scripts/game_save_manager.gd")
+	var profile_data := {"player_id": "player_test", "display_name": "Test"}
+	if not SaveManager.save_profile(profile_data):
+		_fail("Player profile could not be saved.")
+		return
+	if SaveManager.load_profile() != profile_data:
+		_fail("Player profile did not round-trip through persistence.")
+		return
+	if not SaveManager.create_world("ci_world_alpha", "Test World A", 13579):
+		_fail("First independent world could not be registered.")
+		return
+	if not SaveManager.create_world("ci_world_beta", "Test World B", 24680):
+		_fail("Second independent world could not be registered.")
+		return
+	if SaveManager.create_world("ci_world_alpha", "Duplicate", 999):
+		_fail("World registry accepted a duplicate world ID.")
+		return
+	if SaveManager.create_world("../escape", "Invalid", 1):
+		_fail("World registry accepted an unsafe world ID.")
+		return
+	var registered_worlds: Array[Dictionary] = SaveManager.list_worlds()
+	if registered_worlds.size() != 2:
+		_fail("World registry did not return both independent worlds.")
+		return
+	var seed_by_id := {}
+	for entry in registered_worlds:
+		seed_by_id[String(entry["world_id"])] = int(entry["world_seed"])
+	if int(seed_by_id.get("ci_world_alpha", -1)) != 13579 or int(seed_by_id.get("ci_world_beta", -1)) != 24680:
+		_fail("World registry did not preserve each world's unique seed.")
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://profile/profile.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://worlds/index.json"))
+
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	if FileAccess.file_exists(backup_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
