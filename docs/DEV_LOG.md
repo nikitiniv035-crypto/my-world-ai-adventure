@@ -783,3 +783,17 @@
 - В ROADMAP первый вариант виртуального управления и рубки деревьев отмечен как прошедший автоматическую проверку. Это не означает, что весь игровой прототип готов.
 - Android workflow run №18 `51913461158` на том же кодовом commit запущен, но на момент этой записи ещё не завершён; APK пока не выдаётся как новая проверенная сборка.
 - Физический тест на Xiaomi 14T не выполнялся. Нужна проверка удобства крестовины, размеров/расположения кнопок, реального движения и взаимодействия.
+
+
+### Android debug APK с виртуальными кнопками — CI PASS
+
+- Android workflow run №18 `51913461158` на кодовом commit `31c9d9ffb10779f599c0c37dd2106cf4ab7adc66` — SUCCESS.
+- Успешны: Android SDK/NDK/CMake setup, Godot 4.3 и export templates, импорт проекта, APK export, ZIP integrity, apksigner, aapt metadata, artifact upload.
+- APK: `MY_WORLD_AI_ADVENTURE-debug.apk`, размер 24,396,652 bytes.
+- SHA-256 APK: `23a74c0340dc0d6b1c769d7d6b51002fa14ead3052e987c219043f77b377541c`.
+- Artifact ZIP ID `17898383600`, размер 24,167,631 bytes, SHA-256 `2576dfec6e25b4e8db7f9e4af9630cd7c4cb7764ae267f208284888c800a089a`, срок хранения до 2027-01-25 07:09:57 UTC.
+- APK metadata: package `com.myworld.aiadventure`, versionName `0.1.0`, versionCode `1`, ARM64, sdkVersion 21, targetSdkVersion 34, label `MY WORLD — AI ADVENTURE`.
+- apksigner: v1/v2/v3 signatures verified. Godot Android import/export logs не содержат `ERROR:`, `SCRIPT ERROR` или `Parse Error`.
+- APK извлечён из artifact в рабочее хранилище чата. Его физическая установка/запуск на Xiaomi 14T не выполнялись.
+- ВАЖНО: workflow по-прежнему генерирует временный debug keystore на каждый запуск. Подпись этой APK отличается от предыдущей сборки. Установка поверх старой версии Android, скорее всего, будет отклонена; удаление старой версии перед установкой удалит локальные сохранения. Для обновлений без удаления нужно отдельно настроить постоянный signing key через защищённый GitHub Secret, не помещая ключ в репозиторий.
+- Результат CI подтверждает сборку APK, но не подтверждает удобство интерфейса, touch input, FPS, нагрев или корректность работы на физическом устройстве.
