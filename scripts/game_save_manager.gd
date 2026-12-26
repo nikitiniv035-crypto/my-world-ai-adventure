@@ -125,6 +125,59 @@ static func create_world(world_id: String, display_name: String, world_seed: int
 	}, "\t"))
 
 
+static func _world_state_path(world_id: String) -> String:
+	if not _valid_world_id(world_id):
+		return ""
+	return "user://worlds/%s/player_state.json" % world_id
+
+
+static func save_world_state(world_id: String, world_seed: int, state: Dictionary) -> bool:
+	var path := _world_state_path(world_id)
+	if path.is_empty() or world_seed < 0:
+		return false
+	var position: Variant = state.get("player_position", null)
+	if not position is Array or position.size() != 3:
+		return false
+	for coordinate in position:
+		if not (coordinate is int or coordinate is float):
+			return false
+	var payload := {
+		"schema_version": SCHEMA_VERSION,
+		"world_id": world_id,
+		"world_seed": world_seed,
+		"state": state.duplicate(true)
+	}
+	return _atomic_write(path, JSON.stringify(payload, "\\t"))
+
+
+static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
+	var path := _world_state_path(world_id)
+	if path.is_empty() or world_seed < 0:
+		return {}
+	var payload := _read_dictionary(path)
+	if payload.is_empty():
+		return {}
+	if int(payload.get("schema_version", 0)) != SCHEMA_VERSION:
+		push_error("WORLD_STATE_SCHEMA_UNSUPPORTED")
+		return {}
+	if String(payload.get("world_id", "")) != world_id:
+		push_error("WORLD_STATE_ID_MISMATCH")
+		return {}
+	if int(payload.get("world_seed", -1)) != world_seed:
+		push_error("WORLD_STATE_SEED_MISMATCH")
+		return {}
+	var state: Variant = payload.get("state", null)
+	if not state is Dictionary:
+		return {}
+	var position: Variant = state.get("player_position", null)
+	if not position is Array or position.size() != 3:
+		return {}
+	for coordinate in position:
+		if not (coordinate is int or coordinate is float):
+			return {}
+	return state.duplicate(true)
+
+
 static func _valid_world_id(world_id: String) -> bool:
 	if world_id.is_empty() or world_id.length() > 64 or world_id == "." or world_id == "..":
 		return false
