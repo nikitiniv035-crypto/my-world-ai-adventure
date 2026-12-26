@@ -8,6 +8,16 @@ const DEFAULT_WORLD_SEED := 20261226
 var world_list: OptionButton
 var status_label: Label
 var create_button: Button
+var rename_button: Button
+var delete_button: Button
+var switch_dialog: ConfirmationDialog
+var rename_dialog: ConfirmationDialog
+var rename_input: LineEdit
+var delete_dialog: ConfirmationDialog
+var active_world_id := ""
+var pending_world_metadata: Dictionary = {}
+var pending_rename_world_id := ""
+var pending_delete_world_id := ""
 var is_refreshing := false
 
 
@@ -36,7 +46,7 @@ func _build_interface() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "WorldPickerPanel"
 	panel.position = Vector2(16, 68)
-	panel.custom_minimum_size = Vector2(280, 0)
+	panel.custom_minimum_size = Vector2(320, 0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 
@@ -54,19 +64,65 @@ func _build_interface() -> void:
 	world_list.item_selected.connect(_on_world_selected)
 	column.add_child(world_list)
 
-	var row := HBoxContainer.new()
-	column.add_child(row)
+	var action_row := HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 4)
+	column.add_child(action_row)
+
 	create_button = Button.new()
-	create_button.text = "Новый мир"
-	create_button.custom_minimum_size = Vector2(112, 48)
+	create_button.text = "Новый"
+	create_button.custom_minimum_size = Vector2(92, 48)
+	create_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	create_button.pressed.connect(_on_create_world)
-	row.add_child(create_button)
+	action_row.add_child(create_button)
+
+	rename_button = Button.new()
+	rename_button.text = "Имя"
+	rename_button.custom_minimum_size = Vector2(72, 48)
+	rename_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rename_button.pressed.connect(_on_rename_world)
+	action_row.add_child(rename_button)
+
+	delete_button = Button.new()
+	delete_button.text = "Удалить"
+	delete_button.custom_minimum_size = Vector2(88, 48)
+	delete_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	delete_button.pressed.connect(_on_delete_world)
+	action_row.add_child(delete_button)
 
 	status_label = Label.new()
 	status_label.text = "Выберите мир"
-	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(status_label)
+	column.add_child(status_label)
+
+	switch_dialog = ConfirmationDialog.new()
+	switch_dialog.name = "SwitchWorldConfirmation"
+	switch_dialog.title = "Сменить игровой мир?"
+	switch_dialog.get_ok_button().text = "Перейти"
+	switch_dialog.confirmed.connect(_confirm_pending_world_switch)
+	switch_dialog.canceled.connect(_cancel_pending_world_switch)
+	add_child(switch_dialog)
+
+	rename_dialog = ConfirmationDialog.new()
+	rename_dialog.name = "RenameWorldDialog"
+	rename_dialog.title = "Переименовать мир"
+	rename_dialog.dialog_text = "Введите новое название:"
+	rename_dialog.get_ok_button().text = "Сохранить"
+	rename_input = LineEdit.new()
+	rename_input.name = "WorldNameInput"
+	rename_input.max_length = 48
+	rename_input.placeholder_text = "Название мира"
+	rename_dialog.add_child(rename_input)
+	rename_dialog.confirmed.connect(_confirm_rename_world)
+	rename_dialog.canceled.connect(_cancel_pending_rename)
+	add_child(rename_dialog)
+
+	delete_dialog = ConfirmationDialog.new()
+	delete_dialog.name = "DeleteWorldConfirmation"
+	delete_dialog.title = "Удалить игровой мир?"
+	delete_dialog.get_ok_button().text = "Удалить"
+	delete_dialog.confirmed.connect(_confirm_delete_world)
+	delete_dialog.canceled.connect(_cancel_pending_delete)
+	add_child(delete_dialog)
 
 
 func _refresh_world_list(worlds: Array[Dictionary], selected_id: String) -> void:
@@ -93,29 +149,63 @@ func _select_world_by_id(selected_id: String) -> void:
 			return
 
 
+func _select_list_item(selected_id: String) -> void:
+	for index in range(world_list.item_count):
+		var metadata: Dictionary = world_list.get_item_metadata(index)
+		if String(metadata.get("world_id", "")) == selected_id:
+			world_list.select(index)
+			return
+
+
+func _restore_active_selection() -> void:
+	if not active_world_id.is_empty():
+		_select_list_item(active_world_id)
+
+
 func _on_world_selected(index: int) -> void:
-	if is_refreshing:
+	if is_refreshing or index < 0 or index >= world_list.item_count:
 		return
 	var metadata: Dictionary = world_list.get_item_metadata(index)
-	_apply_world(metadata)
+	var selected_id := String(metadata.get("world_id", ""))
+	if selected_id.is_empty() or selected_id == active_world_id:
+		return
+	pending_world_metadata = metadata.duplicate(true)
+	var display_name := world_list.get_item_text(index)
+	switch_dialog.dialog_text = "Перейти в мир «%s»? Текущий мир будет сохранён." % display_name
+	switch_dialog.popup_centered()
 
 
-func _apply_world(metadata: Dictionary) -> void:
+func _confirm_pending_world_switch() -> void:
+	var metadata := pending_world_metadata.duplicate(true)
+	pending_world_metadata.clear()
+	if metadata.is_empty() or not _apply_world(metadata):
+		_restore_active_selection()
+
+
+func _cancel_pending_world_switch() -> void:
+	pending_world_metadata.clear()
+	_restore_active_selection()
+
+
+func _apply_world(metadata: Dictionary) -> bool:
 	var selected_id := String(metadata.get("world_id", ""))
 	var selected_seed := int(metadata.get("world_seed", -1))
 	var world := get_parent()
 	if selected_id.is_empty() or selected_seed < 0 or not world.has_method("activate_world"):
 		status_label.text = "Не удалось открыть мир"
-		return
+		return false
 	if not world.activate_world(selected_id, selected_seed):
 		status_label.text = "Ошибка загрузки мира"
-		return
+		return false
+
+	active_world_id = selected_id
 	var profile := SaveManager.load_profile()
 	profile["active_world_id"] = selected_id
 	if not SaveManager.save_profile(profile):
 		status_label.text = "Мир открыт, но профиль не обновлён"
-		return
-	status_label.text = "Seed: %d" % selected_seed
+		return true
+	status_label.text = "Открыт мир · Seed: %d" % selected_seed
+	return true
 
 
 func _on_create_world() -> void:
@@ -128,6 +218,74 @@ func _on_create_world() -> void:
 	var worlds := SaveManager.list_worlds()
 	_refresh_world_list(worlds, new_id)
 	_select_world_by_id(new_id)
+
+
+func _on_rename_world() -> void:
+	var index := world_list.selected
+	if index < 0 or index >= world_list.item_count:
+		status_label.text = "Сначала выберите мир"
+		return
+	var metadata: Dictionary = world_list.get_item_metadata(index)
+	pending_rename_world_id = String(metadata.get("world_id", ""))
+	rename_input.text = world_list.get_item_text(index)
+	rename_dialog.popup_centered(Vector2i(360, 150))
+	rename_input.grab_focus()
+	rename_input.select_all()
+
+
+func _confirm_rename_world() -> void:
+	var target_id := pending_rename_world_id
+	pending_rename_world_id = ""
+	if target_id.is_empty():
+		return
+	if not SaveManager.rename_world(target_id, rename_input.text):
+		status_label.text = "Не удалось переименовать мир. Проверьте название."
+		return
+	_refresh_world_list(SaveManager.list_worlds(), active_world_id)
+	_select_list_item(target_id)
+	status_label.text = "Название мира сохранено"
+
+
+func _cancel_pending_rename() -> void:
+	pending_rename_world_id = ""
+
+
+func _on_delete_world() -> void:
+	var index := world_list.selected
+	if index < 0 or index >= world_list.item_count:
+		status_label.text = "Сначала выберите мир"
+		return
+	var metadata: Dictionary = world_list.get_item_metadata(index)
+	var target_id := String(metadata.get("world_id", ""))
+	if target_id == active_world_id:
+		status_label.text = "Сначала переключитесь на другой мир"
+		_restore_active_selection()
+		return
+	if SaveManager.list_worlds().size() <= 1:
+		status_label.text = "Нельзя удалить последний мир"
+		return
+	pending_delete_world_id = target_id
+	delete_dialog.dialog_text = "Удалить мир «%s» вместе со всеми его сохранениями? Это действие нельзя отменить." % world_list.get_item_text(index)
+	delete_dialog.popup_centered()
+
+
+func _confirm_delete_world() -> void:
+	var target_id := pending_delete_world_id
+	pending_delete_world_id = ""
+	if target_id.is_empty() or target_id == active_world_id:
+		_restore_active_selection()
+		return
+	if not SaveManager.delete_world(target_id):
+		status_label.text = "Не удалось удалить мир"
+		return
+	_refresh_world_list(SaveManager.list_worlds(), active_world_id)
+	_restore_active_selection()
+	status_label.text = "Мир и его сохранения удалены"
+
+
+func _cancel_pending_delete() -> void:
+	pending_delete_world_id = ""
+	_restore_active_selection()
 
 
 func _contains_world(worlds: Array[Dictionary], target_id: String) -> bool:
