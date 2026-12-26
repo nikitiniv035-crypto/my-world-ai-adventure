@@ -827,6 +827,11 @@ func _run_tests() -> void:
 	if not main_scene.activate_world("ci_smoke_test", 20261226):
 		_fail("Could not reactivate the tree-interaction test world.")
 		return
+	# World switching can invalidate stale references held by earlier UI checks.
+	build_ui = main_scene.get_node_or_null("BuildUI")
+	if build_ui == null or not is_instance_valid(build_ui):
+		_fail("BuildUI was not available after returning to the resource test world.")
+		return
 	main_scene.removed_obstacles.erase(main_scene._obstacle_key(Vector2i(4, 0)))
 	main_scene._rebuild_loaded_chunks()
 	await process_frame
