@@ -32,9 +32,11 @@ static func _create_rocks(parent: Node3D, world: Node3D) -> void:
 		{"id": "stone_02", "position": Vector3(4.5, 2.0, 5.5), "scale": 1.15},
 		{"id": "stone_03", "position": Vector3(-1.0, 2.0, -8.0), "scale": 0.75}
 	]
+	var removed_resources_value: Variant = world.get("removed_resources")
+	var removed_resources: Dictionary = removed_resources_value if removed_resources_value is Dictionary else {}
 	for definition in rock_definitions:
 		var resource_id := String(definition["id"])
-		if world.removed_resources.has(resource_id):
+		if removed_resources.has(resource_id):
 			continue
 		var rock := StaticBody3D.new()
 		rock.name = "Rock_" + resource_id
