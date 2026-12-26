@@ -1105,3 +1105,12 @@
 - Godot validation run №269, ID `51966355149`, commit `802d1ba0cf6567fbe1f9231bedd9c3051962f949` — SUCCESS: complete smoke test including cancellation after seeding material; `SMOKE_TEST_OK`.
 - Android run №71, ID `51966254749`, commit `135d4b5...`, on the last check was still exporting APK. Android run №73 for the test-only follow-up commit was queued.
 - Added safe-area handling to the root touch-control layer using DisplayServer safe-area and screen dimensions; viewport resize reapplies insets. Added a smoke assertion that the touch root stays within the viewport. This change awaits CI; actual Android cutout/gesture-inset behavior still requires device verification.
+
+
+## 2026-12-26 — Safe-area layout: Godot CI PASS
+
+- Godot validation run №270, ID `51966527810`, commit `94c2ed060f61e8ab784b77d16b96c165a32cfd50` — SUCCESS. Import/parse, main scene startup and complete smoke test passed; log contains `SMOKE_TEST_OK`.
+- Проверка вызывает `_apply_safe_area()`, ждёт layout frame и подтверждает, что корневой слой touch controls не выходит за границы viewport. Insets рассчитываются из `DisplayServer.get_display_safe_area()` и `DisplayServer.screen_get_size()`; при изменении размера viewport применяются повторно.
+- Android run №74, ID `51966527765`, для того же commit ещё выполнял ARM64 APK export на момент записи.
+- Android runs №71 (`51966254749`) и №73 (`51966355141`) завершились SUCCESS на предыдущих ревизиях, включая placement preview/cancel. Это подтверждает экспорт, но не поведение на реальном телефоне.
+- Реальные вырезы, системные жестовые области, landscape и физический runtime на Xiaomi 14T не проверялись. Для этого необходим запуск на устройстве; пока не предлагать установку APK из-за проблемы постоянной подписи.
