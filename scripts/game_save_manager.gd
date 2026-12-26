@@ -147,7 +147,7 @@ static func save_world_state(world_id: String, world_seed: int, state: Dictionar
 		"world_seed": world_seed,
 		"state": state.duplicate(true)
 	}
-	return _atomic_write(path, JSON.stringify(payload, "\\t"))
+	return _atomic_write(path, JSON.stringify(payload, "\t"))
 
 
 static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
