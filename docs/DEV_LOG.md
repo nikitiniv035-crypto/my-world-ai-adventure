@@ -222,3 +222,15 @@
 - Artifact: godot-validation-logs, ID 17894035419, SHA-256 46593f235f1183860342446f3a2bd0ba92e9f680c99cc6cb366e91e95b3d4646, хранится до 25.01.2027.
 - Android APK и работа на Xiaomi 14T не проверялись. FPS/нагрев/память на устройстве не измерялись.
 - Следующий этап: заменить плоский тестовый участок на разнообразный рельеф, расширить набор препятствий (камни/деревья), затем реализовать сохранение дельт мира. Перед увеличением плотности объектов требуется профилирование.
+
+
+## 2026-12-26 — Контрольная проверка актуального коммита с журналом
+
+- Текущий коммит ветки после обновления ROADMAP.md и DEV_LOG.md: 864846c8410ae51a1f99b919167ef9685b62e9db.
+- GitHub Actions run: https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51901252376 — SUCCESS.
+- Job ID: 160465001559.
+- Повторно подтверждены все шаги: import/script parsing, запуск сцены Godot 4.3 под Mesa software OpenGL, smoke test 3×3 streaming + дерево/коллизия + A* обход + реальное движение героя к цели.
+- Итоговая строка: SMOKE_TEST_OK: 3x3 streaming; tree collision; A* detour; player follows route to destination.
+- Лог не содержит ERROR:, SCRIPT ERROR, Parse Error или SMOKE_TEST_FAILED; остаётся только V-Sync warning виртуального драйвера.
+- Artifact: godot-validation-logs, ID 17893506987, SHA-256 4f029a46df1243c5e3ff095c33666589d9292d49e98f6c40cd808334b7ec81db, срок хранения до 25.01.2027.
+- Следующий технический этап по плану: прототип рельефа с устойчивой коллизией и повторяемой генерацией по World Seed. Не расширять объём до проверки корректности рельефа и производительности.
