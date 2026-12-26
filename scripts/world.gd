@@ -206,7 +206,7 @@ func find_path(from_position: Vector3, to_position: Vector3) -> PackedVector3Arr
 
 	start = _nearest_walkable_cell(start, 3)
 	goal = _nearest_walkable_cell(goal, 4)
-	if start.x < MIN_CHUNK * CHUNK_SIZE or goal.x < MIN_CHUNK * CHUNK_SIZE:
+	if not _is_inside_world(start) or not _is_inside_world(goal):
 		return PackedVector3Array()
 
 	var open_heap: Array = []
@@ -234,7 +234,7 @@ func find_path(from_position: Vector3, to_position: Vector3) -> PackedVector3Arr
 			if not _is_inside_world(next) or _is_obstacle_cell(next) or closed.has(next):
 				continue
 
-			var diagonal := offset.x != 0 and offset.y != 0
+			var diagonal: bool = offset.x != 0 and offset.y != 0
 			if diagonal:
 				if _is_obstacle_cell(current + Vector2i(offset.x, 0)):
 					continue
@@ -315,7 +315,7 @@ func _heap_push(heap: Array, entry: Dictionary) -> void:
 	heap.append(entry)
 	var index := heap.size() - 1
 	while index > 0:
-		var parent := (index - 1) / 2
+		var parent: int = floori(float(index - 1) / 2.0)
 		if float(heap[parent]["f"]) <= float(heap[index]["f"]):
 			break
 		var temporary: Dictionary = heap[parent]
