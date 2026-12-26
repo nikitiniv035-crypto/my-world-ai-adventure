@@ -11,11 +11,37 @@ var root_control: Control
 var context_panel: PanelContainer
 var context_content: VBoxContainer
 var build_panel: PanelContainer
+var inventory_buttons: Dictionary = {}
+var block_buttons: Dictionary = {}
+var _inventory_refresh_elapsed := 0.0
 
 
 func _ready() -> void:
 	player = get_parent().get_node("Player") as CharacterBody3D
 	_build_controls()
+
+
+func _process(delta: float) -> void:
+	_inventory_refresh_elapsed += delta
+	if _inventory_refresh_elapsed >= 0.25:
+		_inventory_refresh_elapsed = 0.0
+		_refresh_inventory_ui()
+
+
+func _refresh_inventory_ui() -> void:
+	if player == null or player.inventory_state == null:
+		return
+	var names := {"wood": "Дерево", "stone": "Камень", "dirt": "Земля"}
+	for item_id in inventory_buttons.keys():
+		var button := inventory_buttons[item_id] as Button
+		if button != null:
+			button.text = "%s: %d" % [String(names[item_id]), player.inventory_state.count_item(String(item_id))]
+
+
+func _show_inventory_item(item_id: String) -> void:
+	if player == null or player.inventory_state == null:
+		return
+	status_label.text = "%s: %d шт." % [item_id, player.inventory_state.count_item(item_id)]
 
 
 func _build_controls() -> void:
@@ -40,6 +66,30 @@ func _build_controls() -> void:
 	status_label.text = "Движение — кнопками. Нажмите на объект для действий."
 	status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_control.add_child(status_label)
+
+	var inventory_bar := HBoxContainer.new()
+	inventory_bar.name = "InventoryBar"
+	inventory_bar.anchor_left = 0.5
+	inventory_bar.anchor_top = 0.0
+	inventory_bar.anchor_right = 0.5
+	inventory_bar.anchor_bottom = 0.0
+	inventory_bar.offset_left = -165.0
+	inventory_bar.offset_top = 8.0
+	inventory_bar.offset_right = 165.0
+	inventory_bar.offset_bottom = 62.0
+	inventory_bar.add_theme_constant_override("separation", 6)
+	inventory_bar.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_control.add_child(inventory_bar)
+	for item_id in ["wood", "stone", "dirt"]:
+		var item_button := Button.new()
+		item_button.name = "Inventory_" + item_id
+		item_button.custom_minimum_size = Vector2(104, 50)
+		item_button.add_theme_font_size_override("font_size", 15)
+		item_button.focus_mode = Control.FOCUS_NONE
+		item_button.pressed.connect(_show_inventory_item.bind(item_id))
+		inventory_bar.add_child(item_button)
+		inventory_buttons[item_id] = item_button
+	_refresh_inventory_ui()
 
 	var dpad := Control.new()
 	dpad.name = "VirtualDPad"
@@ -112,6 +162,7 @@ func _build_controls() -> void:
 		var block_button := _make_button(String(BLOCK_NAMES[block_id]), 68)
 		block_button.pressed.connect(_select_build_block.bind(block_id))
 		picker_content.add_child(block_button)
+		block_buttons[block_id] = block_button
 	var cancel_button := _make_button("Отмена", 58)
 	cancel_button.pressed.connect(func(): build_panel.hide())
 	picker_content.add_child(cancel_button)
@@ -268,16 +319,22 @@ func _inspect_village_object(target: Dictionary) -> void:
 
 func _perform_tree_action(target: Dictionary) -> void:
 	var success: bool = player.interact_with_tree(target.get("tree_cell", Vector2i.ZERO))
-	status_label.text = "Дерево срублено" if success else "Не удалось взаимодействовать с деревом"
+	status_label.text = player.last_interaction_message if not player.last_interaction_message.is_empty() else ("Дерево срублено" if success else "Не удалось взаимодействовать с деревом")
 	context_panel.hide()
 
 
 func _open_build_picker() -> void:
 	context_panel.hide()
+	for block_id in block_buttons.keys():
+		var button := block_buttons[block_id] as Button
+		button.disabled = player.inventory_state == null or player.inventory_state.count_item(String(block_id)) <= 0
 	build_panel.show()
 
 
 func _select_build_block(block_id: String) -> void:
+	if player.inventory_state == null or player.inventory_state.count_item(block_id) <= 0:
+		status_label.text = "Нет материала: %s" % block_id
+		return
 	player.set_interaction_mode("place", block_id)
 	build_panel.hide()
 	status_label.text = "Выбран блок «%s». Теперь коснитесь места установки." % String(BLOCK_NAMES[block_id])
