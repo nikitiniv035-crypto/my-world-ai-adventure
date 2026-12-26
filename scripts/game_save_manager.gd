@@ -164,7 +164,7 @@ static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
 		push_error("WORLD_STATE_ID_MISMATCH")
 		return {}
 	if int(payload.get("world_seed", -1)) != world_seed:
-		push_error("WORLD_STATE_SEED_MISMATCH")
+		push_warning("WORLD_STATE_SEED_MISMATCH: refusing to apply state from a different world seed.")
 		return {}
 	var state: Variant = payload.get("state", null)
 	if not state is Dictionary:
