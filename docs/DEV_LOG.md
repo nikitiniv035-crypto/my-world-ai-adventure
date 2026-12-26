@@ -443,3 +443,12 @@
 - Исправлено в `scripts/world.gd`: чтение/запись состояния игрока и обработка PREDELETE/WM_CLOSE_REQUEST теперь дополнительно требуют `is_instance_valid(player)` и `player.is_inside_tree()`.
 - Диагностический artifact: 17894684066, SHA-256 ea191f0c94f33217f2a3d76b3c9870474bcec59ac775a5a8f66a267d4ab94d60, хранится до 2027-01-25 05:58:12 UTC.
 - Исправление закоммичено в 0b90e0818f57cf1729f17cca92ccdcfa0e36f94b; требуется дождаться CI для этого и актуального head commit.
+
+
+### Диагностика smoke test: формат JSON состояния игрока
+
+- Run 51906102199: импорт и запуск основной сцены SUCCESS; smoke test FAILURE на проверке round-trip состояния мира A.
+- Лог показал `ERROR: Parse JSON failed. Error at line 1: Unexpected character.`
+- Причина: в новом вызове `JSON.stringify(payload, "\\t")` строка отступа была записана как два символа backslash+t, что привело к некорректному JSON. Исправлено на стандартный табуляционный отступ `JSON.stringify(payload, "\t")`.
+- Artifact: 17895566612, SHA-256 a34b400d51aff03644d47fc01fe43eeab935a771c43df2baaaf91c1e3939fd3b, хранится до 2027-01-25 05:58:57 UTC.
+- Исправление в коммите 04934927ec002da4470324959acef13594d9c5f8; повторная проверка ожидается.
