@@ -139,6 +139,26 @@ func _run_tests() -> void:
 		if player_visual.get_node_or_null(limb_name) == null:
 			_fail("Player character model is missing articulated limb: %s." % limb_name)
 			return
+	var camera_rig := player.get_node_or_null("CameraRig")
+	if camera_rig == null or not camera_rig.has_method("_unhandled_input"):
+		_fail("Camera drag input handler is missing.")
+		return
+	var initial_camera_rotation: Vector3 = camera_rig.rotation
+	var camera_touch := InputEventScreenTouch.new()
+	camera_touch.pressed = true
+	camera_touch.position = Vector2(320, 320)
+	camera_rig._unhandled_input(camera_touch)
+	var camera_drag := InputEventScreenDrag.new()
+	camera_drag.position = Vector2(355, 300)
+	camera_drag.relative = Vector2(35, -20)
+	camera_rig._unhandled_input(camera_drag)
+	if is_equal_approx(camera_rig.rotation.y, initial_camera_rotation.y) or is_equal_approx(camera_rig.rotation.x, initial_camera_rotation.x):
+		_fail("Camera drag did not update yaw and pitch.")
+		return
+	var camera_release := InputEventScreenTouch.new()
+	camera_release.pressed = false
+	camera_release.position = camera_drag.position
+	camera_rig._unhandled_input(camera_release)
 
 	var build_ui := main_scene.get_node_or_null("BuildUI")
 	if build_ui == null or not build_ui.has_method("_open_build_picker"):
