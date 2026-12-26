@@ -331,8 +331,8 @@ func _run_tests() -> void:
 		return
 
 	# Verify that the actual Player inventory model participates in world-state save/restore.
-	var runtime_world_id := main_scene.world_id
-	var runtime_world_seed := main_scene.world_seed
+	var runtime_world_id: String = String(main_scene.world_id)
+	var runtime_world_seed: int = int(main_scene.world_seed)
 	var runtime_inventory = InventoryScript.new(3, {"wood": 10, "stone": 5})
 	if runtime_inventory.add_item("wood", 7) != 0:
 		_fail("Runtime inventory setup could not add wood.")
