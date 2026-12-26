@@ -732,7 +732,7 @@ func _run_tests() -> void:
 	main_scene._rebuild_loaded_chunks()
 	await process_frame
 	player.global_position = Vector3(2.5, main_scene._cell_height(Vector2i(4, 0)) + 1.0, 0.5)
-	player.rotation.y = -PI / 2.0
+	player.get_node("Visual").rotation.y = -PI / 2.0
 	if not player.interact():
 		_fail("Player could not harvest a nearby tree while facing it: %s." % player.last_interaction_message)
 		return
