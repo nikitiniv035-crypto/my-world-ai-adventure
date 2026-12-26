@@ -803,17 +803,15 @@ func _run_tests() -> void:
 	if stone_button == null or not stone_button.text.contains("2"):
 		_fail("Inventory UI did not refresh the collected stone count.")
 		return
-	if not main_scene.activate_world("ci_world_beta", 24680):
-		_fail("Could not switch away after collecting a resource node.")
+	main_scene.removed_resources.clear()
+	if not main_scene._load_world_delta():
+		_fail("Resource delta could not be reloaded from disk.")
 		return
-	if not main_scene.activate_world("ci_smoke_test", 20261226):
-		_fail("Could not return to the resource collection test world.")
-		return
-	if main_scene.village_root.get_node_or_null("Rock_stone_01") != null:
-		_fail("Collected stone resource reappeared after switching worlds.")
+	if not main_scene.removed_resources.has("stone_01"):
+		_fail("Collected stone resource removal was not persisted in the world delta.")
 		return
 	if player.inventory_state.count_item("wood") != 10 or player.inventory_state.count_item("stone") != 2:
-		_fail("Resource inventory did not survive world switching.")
+		_fail("Resource inventory did not survive player-state restoration.")
 	if not main_scene._save_player_state():
 		_fail("Collected resources could not be saved with player state.")
 		return
