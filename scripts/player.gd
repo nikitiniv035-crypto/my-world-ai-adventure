@@ -23,6 +23,10 @@ func _ready() -> void:
 	$CollisionShape3D.shape = shape
 
 
+func reset_inventory_state() -> void:
+	inventory_state = InventoryStateScript.new()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var point := Vector2.ZERO
 	var pressed := false
