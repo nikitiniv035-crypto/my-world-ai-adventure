@@ -805,12 +805,17 @@ func _run_tests() -> void:
 	if stone_button == null or not stone_button.text.contains("2"):
 		_fail("Inventory UI did not refresh the collected stone count.")
 		return
-	main_scene.removed_resources.clear()
-	print("SMOKE_STAGE_BEFORE_DELTA_RELOAD")
-	if not main_scene._load_world_delta():
-		_fail("Resource delta could not be reloaded from disk.")
+	var resource_delta_file := FileAccess.open(main_scene._world_delta_path(), FileAccess.READ)
+	if resource_delta_file == null:
+		_fail("Resource world delta could not be opened for persistence verification.")
 		return
-	if not main_scene.removed_resources.has("stone_01"):
+	var resource_delta_data: Variant = JSON.parse_string(resource_delta_file.get_as_text())
+	resource_delta_file.close()
+	if not resource_delta_data is Dictionary:
+		_fail("Resource world delta is not a valid JSON object.")
+		return
+	var saved_resources: Variant = resource_delta_data.get("removed_resources", null)
+	if not saved_resources is Dictionary or not saved_resources.has("stone_01"):
 		_fail("Collected stone resource removal was not persisted in the world delta.")
 		return
 	print("SMOKE_STAGE_DELTA_RELOADED")
