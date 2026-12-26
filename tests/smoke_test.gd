@@ -130,10 +130,13 @@ func _run_tests() -> void:
 		_fail("Villager dialogue progress and position were not persisted.")
 		return
 	main_scene._rebuild_village()
-	await process_frame
 	village = main_scene.get_node_or_null("Village") as Node3D
 	farmer = village.get_node_or_null("Villager_Farmer") if village != null else null
 	var restored_farmer_body := farmer as CharacterBody3D
+	if restored_farmer_body != null:
+		restored_farmer_body.set_physics_process(false)
+	print("SMOKE_NPC_RESTORE expected=", expected_farmer_position, " saved=", saved_farmer_state.get("position", []), " restored=", restored_farmer_body.position if restored_farmer_body != null else "missing")
+	await process_frame
 	if restored_farmer_body == null or restored_farmer_body.position.distance_to(expected_farmer_position) > 0.1:
 		_fail("Villager position was not restored after rebuilding the village.")
 		return
