@@ -1,14 +1,8 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/world.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="3"]
-
-[sub_resource type="PlaneMesh" id="GroundMesh"]
-size = Vector2(256, 256)
-
-[sub_resource type="BoxShape3D" id="GroundShape"]
-size = Vector3(256, 0.2, 256)
 
 [sub_resource type="CapsuleMesh" id="PlayerMesh"]
 radius = 0.35
@@ -17,21 +11,12 @@ height = 1.8
 [node name="Main" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Ground" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.1, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("GroundMesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
-shape = SubResource("GroundShape")
-
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.9, -0.55, 0)
 shadow_enabled = true
 
 [node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 1, 0)
+position = Vector3(0, 3, 0)
 script = ExtResource("2")
 
 [node name="Visual" type="MeshInstance3D" parent="Player"]
