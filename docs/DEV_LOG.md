@@ -683,3 +683,10 @@
 - Добавлен `docs/ANDROID_BUILD.md` с инструкциями запуска, настройками, ограничениями debug-подписи и чек-листом физического тестирования Xiaomi 14T.
 - В workflow исправлена обработка SIGPIPE при закрытии `sdkmanager --licenses`; установка SDK всё равно завершится ошибкой, если лицензии/пакеты не приняты/не установлены.
 - Статус: ожидается первый CI export. Не объявлять APK готовым, пока workflow не завершится SUCCESS и не будет проверен артефакт. Даже успешный export не является физическим тестом на Xiaomi 14T.
+
+
+### Диагностика первого Android export workflow
+
+- Первый запуск Android workflow №1 `51910211114` завершился на шаге Set up Android SDK до установки пакетов/скачивания Godot templates. Причина: `android-actions/setup-android@v3` использовал старое значение packages по умолчанию и пытался установить удалённый Google пакет `tools`; sdkmanager вернул `Failed to find package 'tools'`.
+- Исправление: явно передан `packages: "platform-tools"`; command-line tools уже устанавливаются самим action, остальные требуемые версии SDK/NDK/CMake устанавливаются отдельным шагом.
+- Артефакт APK не создавался; экспорт Godot ещё не запускался. Повторный Android workflow обязателен.
