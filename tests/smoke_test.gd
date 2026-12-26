@@ -376,6 +376,65 @@ func _run_tests() -> void:
 		_fail("Player position did not survive scene teardown and recreation.")
 		return
 
+	# Verify v1 -> v2 migration is in-memory and non-destructive until an explicit save.
+	var legacy_path := "user://worlds/ci_world_legacy/player_state.json"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(legacy_path.get_base_dir()))
+	var legacy_payload := {
+		"schema_version": 1,
+		"world_id": "ci_world_legacy",
+		"world_seed": 97531,
+		"state": {"player_position": [1.0, 2.0, 3.0]}
+	}
+	var legacy_file := FileAccess.open(legacy_path, FileAccess.WRITE)
+	if legacy_file == null:
+		_fail("Could not create a legacy player-state fixture.")
+		return
+	legacy_file.store_string(JSON.stringify(legacy_payload))
+	legacy_file.close()
+	var migrated_legacy: Dictionary = SaveManager.load_world_state("ci_world_legacy", 97531)
+	if migrated_legacy.is_empty() or migrated_legacy.get("player_position", []).size() != 3:
+		_fail("Legacy v1 player state was not migrated to the current in-memory format.")
+		return
+	var legacy_read := FileAccess.open(legacy_path, FileAccess.READ)
+	var legacy_disk_payload: Variant = JSON.parse_string(legacy_read.get_as_text())
+	legacy_read.close()
+	if not legacy_disk_payload is Dictionary or int(legacy_disk_payload.get("schema_version", 0)) != 1:
+		_fail("Reading a legacy state destructively rewrote its source file.")
+		return
+	if not SaveManager.save_world_state("ci_world_legacy", 97531, migrated_legacy):
+		_fail("Migrated legacy state could not be saved in the current schema.")
+		return
+	var upgraded_file := FileAccess.open(legacy_path, FileAccess.READ)
+	var upgraded_payload: Variant = JSON.parse_string(upgraded_file.get_as_text())
+	upgraded_file.close()
+	if not upgraded_payload is Dictionary or int(upgraded_payload.get("schema_version", 0)) != 2:
+		_fail("Explicitly saving a migrated state did not upgrade its schema version.")
+		return
+
+	# Unknown future schemas must be rejected without modifying the source.
+	var future_path := "user://worlds/ci_world_future/player_state.json"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(future_path.get_base_dir()))
+	var future_source := JSON.stringify({
+		"schema_version": 999,
+		"world_id": "ci_world_future",
+		"world_seed": 12345,
+		"state": {"player_position": [9, 8, 7]}
+	})
+	var future_file := FileAccess.open(future_path, FileAccess.WRITE)
+	if future_file == null:
+		_fail("Could not create an unknown-schema fixture.")
+		return
+	future_file.store_string(future_source)
+	future_file.close()
+	if not SaveManager.load_world_state("ci_world_future", 12345).is_empty():
+		_fail("Unknown future player-state schema was accepted.")
+		return
+	var future_check := FileAccess.open(future_path, FileAccess.READ)
+	var future_after := future_check.get_as_text()
+	future_check.close()
+	if future_after != future_source:
+		_fail("Unknown future schema source file was modified during rejection.")
+		return
 	var alpha_state := {"player_position": [11.5, 3.0, -7.25], "inventory": {"schema_version": 1, "slots": []}}
 	var beta_state := {"player_position": [-21.0, 4.0, 18.5]}
 	if not SaveManager.save_world_state("ci_world_alpha", 13579, alpha_state):
