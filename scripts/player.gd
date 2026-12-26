@@ -153,6 +153,7 @@ func get_screen_interaction_target(point: Vector2) -> Dictionary:
 	var end := origin + camera.project_ray_normal(point) * 500.0
 	var query := PhysicsRayQueryParameters3D.create(origin, end)
 	query.exclude = [get_rid()]
+	query.collide_with_areas = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return {}

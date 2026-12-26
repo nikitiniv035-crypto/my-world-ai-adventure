@@ -1064,3 +1064,12 @@
 - Добавлен огороженный фермерский участок с тремя рядами культур, посадочными элементами и деревянным ограждением.
 - Добавлены две скамьи с физическими коллизиями и четыре декоративных фонарных столба с emissive-материалами (без дополнительных real-time lights).
 - Smoke test проверяет наличие FarmPlot, скамей, фонарей и деталей мастерской. CI ожидает запуска; визуальная оценка на Xiaomi 14T не выполнялась.
+
+
+## 2026-12-26 — Responsive inventory UI и декор деревни: Godot CI PASS
+
+- Godot validation run №259, ID `51964559039`, commit `9cad38a008925f75bb72338499859b2ceae15e5a` — SUCCESS. Smoke test проверил, что панель инвентаря не выходит за границы текущего viewport.
+- Android workflow run №64, ID `51964559032`, тот же commit — SUCCESS: Android ARM64 APK export и проверки package/signature/metadata прошли. APK не устанавливать: подпись временная.
+- Godot validation run №260, ID `51964764620`, commit `c27bbca3216f335045a8ecd730e9e2ecfd78919f` — SUCCESS. Дополнительные детали зданий, фермерский участок, две скамьи с коллизиями и четыре emissive-фонаря прошли import/parse и полный smoke test (`SMOKE_TEST_OK`).
+- Android workflow run №65, ID `51964764626`, на момент последней проверки выполнял APK export; conclusion ещё не получен.
+- Следующий этап кода: сохранять position/dialogue/patrol state каждого NPC в world delta; добавить взаимодействие с фермерским участком и скамьями. Изменения ниже ожидают CI.

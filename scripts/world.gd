@@ -21,6 +21,7 @@ var height_overrides: Dictionary = {}
 var placed_blocks: Dictionary = {}
 var removed_obstacles: Dictionary = {}
 var removed_resources: Dictionary = {}
+var npc_states: Dictionary = {}
 
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0),
@@ -70,8 +71,8 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 		return false
 	if selected_world_id == world_id and selected_world_seed == world_seed:
 		return true
-	if _world_initialized and not _save_player_state():
-		push_error("WORLD_SWITCH_ABORTED: could not save current player state.")
+	if _world_initialized and (not _save_player_state() or not save_all_villager_states()):
+		push_error("WORLD_SWITCH_ABORTED: could not save current player or villager state.")
 		return false
 
 	world_id = selected_world_id
@@ -80,6 +81,7 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 	placed_blocks.clear()
 	removed_obstacles.clear()
 	removed_resources.clear()
+	npc_states.clear()
 	terrain_noise.seed = world_seed
 	for chunk in chunks_root.get_children():
 		chunks_root.remove_child(chunk)
@@ -109,6 +111,7 @@ func _process(delta: float) -> void:
 	if _autosave_elapsed >= AUTOSAVE_INTERVAL:
 		_autosave_elapsed = 0.0
 		_save_player_state()
+		save_all_villager_states()
 
 	var center := Vector2i(
 		floori(player.global_position.x / CHUNK_SIZE),
@@ -346,7 +349,8 @@ func _load_world_delta() -> bool:
 	var blocks: Variant = data.get("placed_blocks", {})
 	var removed: Variant = data.get("removed_obstacles", {})
 	var resources: Variant = data.get("removed_resources", {})
-	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary or not resources is Dictionary:
+	var saved_npcs: Variant = data.get("npc_states", {})
+	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary or not resources is Dictionary or not saved_npcs is Dictionary:
 		push_error("WORLD_DELTA_LOAD_FAILED: delta sections must be objects.")
 		return false
 
@@ -354,6 +358,7 @@ func _load_world_delta() -> bool:
 	placed_blocks = blocks
 	removed_obstacles = removed
 	removed_resources = resources
+	npc_states = saved_npcs
 	return true
 
 
@@ -371,7 +376,8 @@ func _save_world_delta() -> bool:
 		"height_overrides": height_overrides,
 		"placed_blocks": placed_blocks,
 		"removed_obstacles": removed_obstacles,
-		"removed_resources": removed_resources
+		"removed_resources": removed_resources,
+		"npc_states": npc_states
 	}
 	var content := JSON.stringify(data, "\t")
 	var temporary_path := path + ".tmp"
@@ -477,6 +483,47 @@ func _is_obstacle_cell(cell: Vector2i) -> bool:
 	)
 
  
+
+
+func get_villager_state(npc_id: String) -> Dictionary:
+	var value: Variant = npc_states.get(npc_id, {})
+	return value.duplicate(true) if value is Dictionary else {}
+
+
+func save_villager_state(npc_id: String, state: Dictionary) -> bool:
+	if npc_id.is_empty() or state.is_empty():
+		return false
+	var had_previous := npc_states.has(npc_id)
+	var previous: Variant = npc_states.get(npc_id, null)
+	npc_states[npc_id] = state.duplicate(true)
+	if not _save_world_delta():
+		if had_previous:
+			npc_states[npc_id] = previous
+		else:
+			npc_states.erase(npc_id)
+		return false
+	return true
+
+
+func save_all_villager_states() -> bool:
+	if not is_instance_valid(village_root):
+		return false
+	var snapshot: Dictionary = {}
+	for villager_node in get_tree().get_nodes_in_group("villager_npc"):
+		if villager_node.get_parent() != village_root or not villager_node.has_method("get_persistent_state"):
+			continue
+		var npc_id := String(villager_node.get("npc_id"))
+		var state: Variant = villager_node.call("get_persistent_state")
+		if not npc_id.is_empty() and state is Dictionary:
+			snapshot[npc_id] = state
+	var previous := npc_states.duplicate(true)
+	npc_states = snapshot
+	if not _save_world_delta():
+		npc_states = previous
+		return false
+	return true
+
+
 func get_village_object_info(interaction_id: String) -> Dictionary:
 	var records := {
 		"house_northwest": {"title": "Жилой дом", "description": "Жилой дом деревни."},
@@ -485,7 +532,10 @@ func get_village_object_info(interaction_id: String) -> Dictionary:
 		"house_southwest": {"title": "Жилой дом", "description": "Жилой дом деревни."},
 		"storehouse": {"title": "Склад", "description": "Место хранения материалов."},
 		"house_south": {"title": "Жилой дом", "description": "Жилой дом деревни."},
-		"well": {"title": "Колодец", "description": "Центральный колодец деревни."}
+		"well": {"title": "Колодец", "description": "Центральный колодец деревни."},
+		"farm_plot": {"title": "Фермерский участок", "description": "Грядки с посевами. Здесь выращивают продукты для деревни."},
+		"bench_west": {"title": "Скамья", "description": "Место отдыха на площади."},
+		"bench_east": {"title": "Скамья", "description": "Место отдыха на площади."}
 	}
 	var value: Variant = records.get(interaction_id, null)
 	return value.duplicate(true) if value is Dictionary else {}

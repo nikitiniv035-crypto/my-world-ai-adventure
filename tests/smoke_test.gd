@@ -112,11 +112,36 @@ func _run_tests() -> void:
 	if not farmer.has_method("get_next_dialogue") or not farmer.has_method("face_position"):
 		_fail("Villager interaction methods are missing.")
 		return
-	if String(farmer.get_next_dialogue()).is_empty():
+	var first_farmer_line := String(farmer.get_next_dialogue())
+	if first_farmer_line.is_empty():
 		_fail("Villager local dialogue returned an empty line.")
+		return
+	farmer.position.x += 0.75
+	var expected_farmer_position := farmer.position
+	if not main_scene.save_all_villager_states():
+		_fail("Villager states could not be written to the world delta.")
+		return
+	var saved_farmer_state := main_scene.get_villager_state("farmer")
+	if int(saved_farmer_state.get("dialogue_index", -1)) != 1 or not saved_farmer_state.has("position"):
+		_fail("Villager dialogue progress and position were not persisted.")
+		return
+	main_scene._rebuild_village()
+	await process_frame
+	village = main_scene.get_node_or_null("Village") as Node3D
+	farmer = village.get_node_or_null("Villager_Farmer") if village != null else null
+	if farmer == null or farmer.position.distance_to(expected_farmer_position) > 0.1:
+		_fail("Villager position was not restored after rebuilding the village.")
+		return
+	if String(farmer.get_next_dialogue()) == first_farmer_line:
+		_fail("Villager dialogue sequence did not resume from its saved index.")
 		return
 	if farmer.get("patrol_points").size() < 2:
 		_fail("Villager patrol route was not initialized.")
+		return
+	var farm_info: Dictionary = main_scene.get_village_object_info("farm_plot")
+	var bench_info: Dictionary = main_scene.get_village_object_info("bench_west")
+	if farm_info.is_empty() or bench_info.is_empty():
+		_fail("Farm plot or bench does not expose local interaction information.")
 		return
 	var workshop_info: Dictionary = main_scene.get_village_object_info("workshop")
 	if workshop_info.is_empty() or String(workshop_info.get("title", "")) != "Мастерская":

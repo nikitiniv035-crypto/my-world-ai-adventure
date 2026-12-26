@@ -104,7 +104,31 @@ func get_next_dialogue() -> String:
 		return "Здравствуйте."
 	var line := String(dialogue_lines[_dialogue_index % dialogue_lines.size()])
 	_dialogue_index = (_dialogue_index + 1) % dialogue_lines.size()
+	_persist_state()
 	return line
+
+
+func get_persistent_state() -> Dictionary:
+	return {
+		"position": [position.x, position.y, position.z],
+		"dialogue_index": _dialogue_index,
+		"patrol_index": _patrol_index
+	}
+
+
+func apply_persistent_state(state: Dictionary) -> void:
+	var saved_position: Variant = state.get("position", null)
+	if saved_position is Array and saved_position.size() == 3:
+		position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+	_dialogue_index = posmod(int(state.get("dialogue_index", 0)), maxi(1, dialogue_lines.size()))
+	_patrol_index = posmod(int(state.get("patrol_index", 0)), maxi(1, patrol_points.size()))
+
+
+func _persist_state() -> void:
+	var village := get_parent()
+	var world := village.get_parent() if village != null else null
+	if world != null and world.has_method("save_villager_state"):
+		world.call("save_villager_state", npc_id, get_persistent_state())
 
 
 func face_position(target: Vector3) -> void:
