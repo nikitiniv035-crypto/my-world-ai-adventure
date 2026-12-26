@@ -18,6 +18,7 @@ var inventory_open_button: Button
 var placement_panel: PanelContainer
 var placement_confirm_button: Button
 var placement_cancel_button: Button
+var run_button: Button
 var placement_preview: MeshInstance3D
 var placement_preview_material: StandardMaterial3D
 var pending_placement_cell := Vector3i.ZERO
@@ -278,6 +279,22 @@ func _build_controls() -> void:
 	build_button.focus_mode = Control.FOCUS_NONE
 	build_button.pressed.connect(_open_build_picker)
 	root_control.add_child(build_button)
+	run_button = Button.new()
+	run_button.name = "RunButton"
+	run_button.text = "БЕГ: ВЫКЛ"
+	run_button.anchor_left = 1.0
+	run_button.anchor_top = 1.0
+	run_button.anchor_right = 1.0
+	run_button.anchor_bottom = 1.0
+	run_button.offset_left = -156.0
+	run_button.offset_top = -184.0
+	run_button.offset_right = -16.0
+	run_button.offset_bottom = -132.0
+	run_button.custom_minimum_size = Vector2(140, 52)
+	run_button.add_theme_font_size_override("font_size", 18)
+	run_button.focus_mode = Control.FOCUS_NONE
+	run_button.pressed.connect(_toggle_run)
+	root_control.add_child(run_button)
 
 	context_panel = PanelContainer.new()
 	context_panel.name = "ContextMenu"
@@ -320,6 +337,13 @@ func _build_controls() -> void:
 	cancel_button.pressed.connect(func(): build_panel.hide())
 	picker_content.add_child(cancel_button)
 	_build_placement_controls()
+
+
+func _toggle_run() -> void:
+	if player == null:
+		return
+	player.set_run_active(not player.is_running)
+	run_button.text = "БЕГ: ВКЛ" if player.is_running else "БЕГ: ВЫКЛ"
 
 
 func _make_button(title: String, height: float) -> Button:

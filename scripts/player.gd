@@ -14,6 +14,8 @@ var has_destination := false
 var interaction_mode := "move"
 var selected_block_id := "stone"
 var selected_inventory_slot := -1
+var is_running := false
+@export var run_speed_multiplier := 1.55
 var touch_direction := Vector2.ZERO
 var last_interaction_message := ""
 var _animation_time := 0.0
@@ -95,7 +97,8 @@ func _add_character_limb(parent: Node3D, node_name: String, offset: Vector3, dim
 func _update_character_animation(delta: float) -> void:
 	_animation_time += delta
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.35
-	var swing := sin(_animation_time * (8.0 if moving else 1.8)) * (0.48 if moving else 0.025)
+	var animation_rate := 11.0 if is_running and moving else (8.0 if moving else 1.8)
+	var swing := sin(_animation_time * animation_rate) * (0.62 if is_running and moving else (0.48 if moving else 0.025))
 	if _left_arm_pivot != null and _right_arm_pivot != null:
 		_left_arm_pivot.rotation.x = swing
 		_right_arm_pivot.rotation.x = -swing
@@ -135,6 +138,10 @@ func reset_navigation() -> void:
 	touch_direction = Vector2.ZERO
 	velocity.x = 0.0
 	velocity.z = 0.0
+
+
+func set_run_active(active: bool) -> void:
+	is_running = active
 
 
 func set_touch_direction(direction: Vector2, pressed: bool) -> void:
@@ -274,6 +281,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
+	var active_move_speed := move_speed * (run_speed_multiplier if is_running else 1.0)
 	if touch_direction != Vector2.ZERO:
 		var camera_right := camera.global_basis.x
 		var camera_forward := -camera.global_basis.z
@@ -284,8 +292,8 @@ func _physics_process(delta: float) -> void:
 		var move_direction := (camera_right * touch_direction.x + camera_forward * -touch_direction.y).normalized()
 		has_destination = false
 		path.clear()
-		velocity.x = move_direction.x * move_speed
-		velocity.z = move_direction.z * move_speed
+		velocity.x = move_direction.x * active_move_speed
+		velocity.z = move_direction.z * active_move_speed
 		if move_direction.length_squared() > 0.001:
 			$Visual.rotation.y = atan2(move_direction.x, move_direction.z)
 	elif has_destination and path_index < path.size():
@@ -305,11 +313,11 @@ func _physics_process(delta: float) -> void:
 
 		if has_destination and offset.length() > 0.001:
 			var direction := offset.normalized()
-			velocity.x = direction.x * move_speed
-			velocity.z = direction.z * move_speed
+			velocity.x = direction.x * active_move_speed
+			velocity.z = direction.z * active_move_speed
 			$Visual.rotation.y = atan2(direction.x, direction.z)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, move_speed * 4.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, active_move_speed * 4.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, move_speed * 4.0 * delta)
 
 	move_and_slide()

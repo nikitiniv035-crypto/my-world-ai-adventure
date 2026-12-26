@@ -251,6 +251,18 @@ func _run_tests() -> void:
 	if dpad == null or build_ui.direction_buttons.size() != 4:
 		_fail("Four-way virtual movement controls are missing.")
 		return
+	var run_button := build_ui.get_node_or_null("TouchControls/RunButton") as Button
+	if run_button == null:
+		_fail("Mobile run toggle is missing.")
+		return
+	run_button.emit_signal("pressed")
+	if not player.is_running or run_button.text != "БЕГ: ВКЛ":
+		_fail("Run toggle did not enable sprint mode.")
+		return
+	run_button.emit_signal("pressed")
+	if player.is_running or run_button.text != "БЕГ: ВЫКЛ":
+		_fail("Run toggle did not disable sprint mode.")
+		return
 	var build_button := build_ui.get_node_or_null("TouchControls/BuildButton") as Button
 	if build_button == null:
 		_fail("Dedicated build button is missing.")
