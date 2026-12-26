@@ -69,6 +69,11 @@ func get_screen_interaction_target(point: Vector2) -> Dictionary:
 	var collider: Object = hit.get("collider")
 	if collider is Node and collider.is_in_group("harvestable_tree"):
 		return {"kind": "tree", "tree_cell": collider.get_meta("tree_cell", Vector2i.ZERO)}
+	if collider is Node and collider.is_in_group("harvestable_rock"):
+		return {
+			"kind": "rock",
+			"resource_id": String(collider.get_meta("resource_id", ""))
+		}
 	if collider is Node and collider.is_in_group("terrain_ground"):
 		return {"kind": "ground", "position": hit.get("position", Vector3.ZERO)}
 	if collider is Node and collider.is_in_group("villager_npc"):
