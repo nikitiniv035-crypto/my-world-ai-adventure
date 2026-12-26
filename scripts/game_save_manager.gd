@@ -166,7 +166,7 @@ static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
 		push_warning("WORLD_STATE_CONTENT_SCHEMA_UNSUPPORTED: refusing to load unknown player-state content.")
 		return {}
 	if String(payload.get("world_id", "")) != world_id:
-		push_error("WORLD_STATE_ID_MISMATCH")
+		push_warning("WORLD_STATE_ID_MISMATCH: refusing to apply another world's state.")
 		return {}
 	if int(payload.get("world_seed", -1)) != world_seed:
 		push_warning("WORLD_STATE_SEED_MISMATCH: refusing to apply state from a different world seed.")
