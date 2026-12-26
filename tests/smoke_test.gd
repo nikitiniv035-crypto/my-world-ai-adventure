@@ -57,6 +57,19 @@ func _run_tests() -> void:
 	if not detoured:
 		_fail("Pathfinder did not route around the tree blocking the direct line.")
 
+	player.path = route
+	player.path_index = 0
+	player.has_destination = true
+	for frame in range(240):
+		await physics_frame
+	var final_distance := Vector2(
+		player.global_position.x - 8.5,
+		player.global_position.z - 0.5
+	).length()
+	if final_distance > 0.6:
+		_fail("Player did not follow the obstacle-aware route; remaining distance: %.2f." % final_distance)
+		return
+
 	player.global_position.x = 16.1
 	await process_frame
 	await process_frame
@@ -75,7 +88,7 @@ func _run_tests() -> void:
 
 	if not _check_chunk_contents(chunks):
 		return
-	print("SMOKE_TEST_OK: 3x3 streaming; deterministic tree collision; A* route detours around obstacle.")
+	print("SMOKE_TEST_OK: 3x3 streaming; tree collision; A* detour; player follows route to destination.")
 	quit(0)
 
 
