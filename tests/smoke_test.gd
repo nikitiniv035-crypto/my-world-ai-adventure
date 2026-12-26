@@ -118,6 +118,9 @@ func _check_chunk_contents(chunks: Node3D) -> bool:
 		if collision == null or collision.shape == null:
 			_fail("A terrain chunk has no collision shape.")
 			return false
+		if not collision.shape is BoxShape3D:
+			_fail("Flat terrain chunk must use a BoxShape3D floor collider.")
+			return false
 	return true
 
 
