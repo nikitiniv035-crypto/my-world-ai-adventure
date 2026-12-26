@@ -203,6 +203,12 @@ func _run_tests() -> void:
 	if not inventory_panel.visible:
 		_fail("Inventory button did not open the slot grid.")
 		return
+	await process_frame
+	var inventory_rect: Rect2 = inventory_panel.get_global_rect()
+	var viewport_rect: Rect2 = build_ui.get_viewport().get_visible_rect()
+	if inventory_rect.position.x < viewport_rect.position.x or inventory_rect.position.y < viewport_rect.position.y or inventory_rect.end.x > viewport_rect.end.x or inventory_rect.end.y > viewport_rect.end.y:
+		_fail("Inventory panel exceeds the current viewport bounds.")
+		return
 	var inventory_close := inventory_panel.get_node_or_null("InventoryContent/InventoryCloseButton") as Button
 	if inventory_close == null:
 		_fail("Inventory close button is missing.")

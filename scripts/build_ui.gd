@@ -73,6 +73,7 @@ func _build_inventory_panel() -> void:
 	inventory_open_button.custom_minimum_size = Vector2(142, 52)
 	inventory_open_button.add_theme_font_size_override("font_size", 18)
 	inventory_open_button.focus_mode = Control.FOCUS_NONE
+	inventory_open_button.z_index = 1
 	inventory_open_button.pressed.connect(_toggle_inventory_panel)
 	root_control.add_child(inventory_open_button)
 
@@ -83,11 +84,15 @@ func _build_inventory_panel() -> void:
 	inventory_panel.anchor_top = 0.5
 	inventory_panel.anchor_right = 0.5
 	inventory_panel.anchor_bottom = 0.5
-	inventory_panel.offset_left = -170.0
-	inventory_panel.offset_top = -270.0
-	inventory_panel.offset_right = 170.0
-	inventory_panel.offset_bottom = 270.0
-	inventory_panel.custom_minimum_size = Vector2(340, 540)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var panel_width := maxf(220.0, minf(340.0, viewport_size.x - 24.0))
+	var panel_height := maxf(220.0, minf(540.0, viewport_size.y - 24.0))
+	inventory_panel.offset_left = -panel_width * 0.5
+	inventory_panel.offset_top = -panel_height * 0.5
+	inventory_panel.offset_right = panel_width * 0.5
+	inventory_panel.offset_bottom = panel_height * 0.5
+	inventory_panel.custom_minimum_size = Vector2(panel_width, panel_height)
+	inventory_panel.z_index = 20
 	inventory_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root_control.add_child(inventory_panel)
 
@@ -107,7 +112,7 @@ func _build_inventory_panel() -> void:
 	column.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.name = "InventoryGrid"
-	grid.columns = 4
+	grid.columns = 4 if panel_width >= 320.0 else 3
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	scroll.add_child(grid)
@@ -115,10 +120,12 @@ func _build_inventory_panel() -> void:
 	var slot_count: int = player.inventory_slot_count
 	if player.inventory_state != null:
 		slot_count = player.inventory_state.slots.size()
+	var slot_columns := grid.columns
+	var slot_width := clampf((panel_width - 44.0) / float(slot_columns), 48.0, 76.0)
 	for index in range(slot_count):
 		var slot_button := Button.new()
 		slot_button.name = "Slot_%02d" % index
-		slot_button.custom_minimum_size = Vector2(76, 68)
+		slot_button.custom_minimum_size = Vector2(slot_width, 68)
 		slot_button.add_theme_font_size_override("font_size", 15)
 		slot_button.focus_mode = Control.FOCUS_NONE
 		slot_button.pressed.connect(_select_inventory_slot.bind(index))
