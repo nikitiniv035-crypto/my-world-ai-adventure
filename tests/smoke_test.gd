@@ -408,6 +408,29 @@ func _run_tests() -> void:
 	if not SaveManager.load_world_state("ci_world_alpha", 24680).is_empty():
 		_fail("World state was accepted with a mismatched World Seed.")
 		return
+
+	# Simulate interruption after the primary file was moved to its backup.
+	var alpha_state_path := "user://worlds/ci_world_alpha/player_state.json"
+	var alpha_backup_path := alpha_state_path + ".bak"
+	var backup_rename_error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(alpha_state_path),
+		ProjectSettings.globalize_path(alpha_backup_path)
+	)
+	if backup_rename_error != OK:
+		_fail("Could not simulate interrupted player-state replacement.")
+		return
+	if not SaveManager.load_world_state("ci_world_alpha", 24680).is_empty():
+		_fail("Backup state was accepted with a mismatched World Seed.")
+		return
+	if not FileAccess.file_exists(alpha_state_path) or FileAccess.file_exists(alpha_backup_path):
+		_fail("Player-state backup was not restored to its primary path.")
+		return
+	var recovered_alpha: Dictionary = SaveManager.load_world_state("ci_world_alpha", 13579)
+	var recovered_position: Array = recovered_alpha.get("player_position", [])
+	if recovered_position.size() != 3 or not is_equal_approx(float(recovered_position[0]), 11.5):
+		_fail("Recovered player-state backup does not belong to World A.")
+		return
+
 	if SaveManager.save_world_state("../escape", 1, alpha_state):
 		_fail("World state accepted an unsafe world ID.")
 		return
