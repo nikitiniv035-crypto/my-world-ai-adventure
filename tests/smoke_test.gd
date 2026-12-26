@@ -13,6 +13,7 @@ func _run_tests() -> void:
 	var main_scene := packed_scene.instantiate()
 	root.add_child(main_scene)
 	await process_frame
+	await process_frame
 
 	var chunks := main_scene.get_node_or_null("Chunks") as Node3D
 	if chunks == null:
@@ -21,7 +22,6 @@ func _run_tests() -> void:
 	if chunks.get_child_count() != 9:
 		_fail("Expected 9 initial chunks, got %d." % chunks.get_child_count())
 		return
-
 	if not _check_chunk_contents(chunks):
 		return
 
@@ -29,6 +29,29 @@ func _run_tests() -> void:
 	if player == null:
 		_fail("Player node is missing.")
 		return
+
+	if not main_scene._is_obstacle_cell(Vector2i(4, 0)):
+		_fail("The deterministic test tree cell (4, 0) is not blocked.")
+		return
+	var origin_chunk := chunks.get_node_or_null("Ground")
+	if origin_chunk == null or origin_chunk.get_node_or_null("Obstacle_4_0") == null:
+		_fail("The deterministic test tree is not present in the origin chunk.")
+		return
+
+	var route: PackedVector3Array = main_scene.find_path(Vector3(0.5, 2.0, 0.5), Vector3(8.5, 2.0, 0.5))
+	if route.is_empty():
+		_fail("A route around the test tree could not be found.")
+		return
+	var detoured := false
+	for waypoint in route:
+		var cell := Vector2i(floori(waypoint.x), floori(waypoint.z))
+		if main_scene._is_obstacle_cell(cell):
+			_fail("Pathfinder returned a waypoint inside an obstacle cell: %s." % [cell])
+			return
+		if absf(waypoint.z - 0.5) > 0.1:
+			detoured = true
+	if not detoured:
+		_fail("Pathfinder did not route around the tree blocking the direct line.")
 
 	player.global_position.x = 16.1
 	await process_frame
@@ -48,7 +71,7 @@ func _run_tests() -> void:
 
 	if not _check_chunk_contents(chunks):
 		return
-	print("SMOKE_TEST_OK: initial 3x3 chunks; streaming shifts 3x3 window; meshes and collisions valid.")
+	print("SMOKE_TEST_OK: 3x3 streaming; deterministic tree collision; A* route detours around obstacle.")
 	quit(0)
 
 
