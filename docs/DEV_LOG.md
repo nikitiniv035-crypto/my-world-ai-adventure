@@ -1096,3 +1096,12 @@
 - Добавлена панель «ПОСТАВИТЬ / ОТМЕНА». Подтверждение вызывает транзакцию размещения и только после успешного сохранения уменьшает инвентарь; отмена удаляет preview и возвращает режим перемещения.
 - Сохранён UI-независимый `place_block_at_target` для существующих API smoke tests; новая транзакция вынесена в `place_block_at_cell`.
 - Smoke test проверяет: preview появляется, инвентарь не уменьшается до подтверждения, подтверждение создаёт блок и расходует ровно один предмет. CI ожидает результата.
+
+
+## 2026-12-26 — Preview строительства и отмена: Godot CI PASS
+
+- Godot validation run №267, ID `51966254795`, commit `135d4b567301f2a6c51003175cac6c2910aead2a` — SUCCESS: parse, runtime scene, placement preview and explicit confirmation passed smoke tests.
+- Godot validation run №268, ID `51966299590`, commit `353627c7a23592618602482f3ee9d6429bff95b1` — SUCCESS: smoke test additionally verified cancellation leaves inventory and world unchanged.
+- Godot validation run №269, ID `51966355149`, commit `802d1ba0cf6567fbe1f9231bedd9c3051962f949` — SUCCESS: complete smoke test including cancellation after seeding material; `SMOKE_TEST_OK`.
+- Android run №71, ID `51966254749`, commit `135d4b5...`, on the last check was still exporting APK. Android run №73 for the test-only follow-up commit was queued.
+- Added safe-area handling to the root touch-control layer using DisplayServer safe-area and screen dimensions; viewport resize reapplies insets. Added a smoke assertion that the touch root stays within the viewport. This change awaits CI; actual Android cutout/gesture-inset behavior still requires device verification.

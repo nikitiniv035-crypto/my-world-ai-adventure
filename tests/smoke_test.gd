@@ -230,6 +230,17 @@ func _run_tests() -> void:
 	if build_ui.get_node("TouchControls/ContextMenu").visible:
 		_fail("Camera drag incorrectly opened an object context menu.")
 		return
+	if not build_ui.has_method("_apply_safe_area"):
+		_fail("Safe-area layout handler is missing.")
+		return
+	build_ui._apply_safe_area()
+	await process_frame
+	var touch_root := build_ui.get_node_or_null("TouchControls") as Control
+	var touch_root_rect := touch_root.get_global_rect()
+	var touch_viewport_rect := build_ui.get_viewport().get_visible_rect()
+	if touch_root_rect.position.x < touch_viewport_rect.position.x or touch_root_rect.position.y < touch_viewport_rect.position.y or touch_root_rect.end.x > touch_viewport_rect.end.x or touch_root_rect.end.y > touch_viewport_rect.end.y:
+		_fail("Touch controls root exceeds the safe viewport bounds.")
+		return
 	var dpad := build_ui.get_node_or_null("TouchControls/VirtualDPad")
 	if dpad == null or build_ui.direction_buttons.size() != 4:
 		_fail("Four-way virtual movement controls are missing.")

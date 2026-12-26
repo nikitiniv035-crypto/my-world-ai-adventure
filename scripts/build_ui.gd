@@ -32,6 +32,28 @@ var _world_pointer_start := Vector2.ZERO
 func _ready() -> void:
 	player = get_parent().get_node("Player") as CharacterBody3D
 	_build_controls()
+	_apply_safe_area()
+	get_viewport().size_changed.connect(_apply_safe_area)
+
+
+func _apply_safe_area() -> void:
+	if root_control == null:
+		return
+	var screen_size := DisplayServer.screen_get_size()
+	if screen_size.x <= 0 or screen_size.y <= 0:
+		return
+	var safe_area := DisplayServer.get_display_safe_area()
+	if safe_area.size.x <= 0 or safe_area.size.y <= 0:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var scale := Vector2(
+		viewport_size.x / float(screen_size.x),
+		viewport_size.y / float(screen_size.y)
+	)
+	root_control.offset_left = float(safe_area.position.x) * scale.x
+	root_control.offset_top = float(safe_area.position.y) * scale.y
+	root_control.offset_right = -float(screen_size.x - safe_area.end.x) * scale.x
+	root_control.offset_bottom = -float(screen_size.y - safe_area.end.y) * scale.y
 
 
 func _process(delta: float) -> void:
