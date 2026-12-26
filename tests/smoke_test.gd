@@ -502,6 +502,9 @@ func _run_tests() -> void:
 		return
 	var cancel_cell := Vector3i(23, ceili(main_scene._cell_height(Vector2i(23, 20))), 20)
 	var cancel_target := {"kind": "ground", "position": Vector3(23.5, main_scene._cell_height(Vector2i(23, 20)), 20.5)}
+	if player.inventory_state.add_item("wood", 1) != 0:
+		_fail("Could not seed a wood item for the cancellation test.")
+		return
 	player.set_interaction_mode("place", "wood")
 	var wood_before_cancel: int = player.inventory_state.count_item("wood")
 	if not build_ui._prepare_block_placement(cancel_target):
