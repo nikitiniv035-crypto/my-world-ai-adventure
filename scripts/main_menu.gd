@@ -17,7 +17,7 @@ var menu_open := false
 func _ready() -> void:
 	_build_interface()
 	if world_picker.has_signal("close_requested"):
-		world_picker.close_requested.connect(_on_world_picker_close_requested)
+		world_picker.connect("close_requested", Callable(self, "_on_world_picker_close_requested"))
 	world_picker.hide()
 	menu_button.hide()
 	call_deferred("_open_main_menu")
@@ -101,7 +101,7 @@ func _build_interface() -> void:
 func _open_main_menu() -> void:
 	if menu_open:
 		return
-	if world.has_method("_save_player_state") and not world._save_player_state():
+	if world.has_method("_save_player_state") and not bool(world.call("_save_player_state")):
 		status_label.text = "Не удалось подтвердить сохранение. Проверьте свободное место."
 	world.set_process(false)
 	player.set_physics_process(false)
