@@ -318,7 +318,7 @@ func _physics_process(delta: float) -> void:
 			$Visual.rotation.y = atan2(direction.x, direction.z)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, active_move_speed * 4.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, move_speed * 4.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, active_move_speed * 4.0 * delta)
 
 	move_and_slide()
 	_update_character_animation(delta)
