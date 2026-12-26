@@ -350,6 +350,26 @@ func _run_tests() -> void:
 		_fail("Runtime player position was not restored together with inventory.")
 		return
 
+	# Recreate the scene to verify persistence across a full runtime teardown/restart.
+	main_scene.queue_free()
+	await process_frame
+	await process_frame
+	main_scene = packed_scene.instantiate()
+	main_scene.world_id = "ci_smoke_test"
+	root.add_child(main_scene)
+	await process_frame
+	await process_frame
+	player = main_scene.get_node_or_null("Player") as CharacterBody3D
+	if player == null or player.inventory_state == null:
+		_fail("Player inventory model was not initialized after scene recreation.")
+		return
+	if player.inventory_state.count_item("wood") != 7:
+		_fail("Runtime inventory did not survive scene teardown and recreation.")
+		return
+	if not player.global_position.is_equal_approx(Vector3(3.5, 5.0, -2.25)):
+		_fail("Player position did not survive scene teardown and recreation.")
+		return
+
 	var alpha_state := {"player_position": [11.5, 3.0, -7.25], "inventory": {"schema_version": 1, "slots": []}}
 	var beta_state := {"player_position": [-21.0, 4.0, 18.5]}
 	if not SaveManager.save_world_state("ci_world_alpha", 13579, alpha_state):
