@@ -25,11 +25,23 @@ func _run_tests() -> void:
 		_fail("WorldPicker CanvasLayer is missing from the main scene.")
 		return
 	var picker_wait_frames := 0
-	while picker.world_list == null and picker_wait_frames < 8:
+	while (picker.world_list == null or picker.world_list.item_count == 0) and picker_wait_frames < 8:
 		await process_frame
 		picker_wait_frames += 1
-	if picker.world_list == null or picker.get_node_or_null("WorldPickerPanel") == null:
+	if picker.world_list == null or picker.world_list.item_count == 0 or picker.get_node_or_null("WorldPickerPanel") == null:
 		_fail("World selection interface was not initialized after %d frames." % picker_wait_frames)
+		return
+	if picker.world_list.selected < 0:
+		_fail("World picker did not select an initial world.")
+		return
+	var selected_world_meta: Dictionary = picker.world_list.get_item_metadata(picker.world_list.selected)
+	var expected_world_id: String = String(selected_world_meta.get("world_id", ""))
+	var picker_apply_wait_frames := 0
+	while main_scene.world_id != expected_world_id and picker_apply_wait_frames < 8:
+		await process_frame
+		picker_apply_wait_frames += 1
+	if main_scene.world_id != expected_world_id:
+		_fail("World picker selection was not applied to the runtime world.")
 		return
 	var chunks := main_scene.get_node_or_null("Chunks") as Node3D
 	if chunks == null:
@@ -437,7 +449,7 @@ func _run_tests() -> void:
 	if future_after != future_source:
 		_fail("Unknown future schema source file was modified during rejection.")
 		return
-	var alpha_state := {"player_position": [11.5, 3.0, -7.25], "inventory": {"schema_version": 1, "slots": []}}
+	var alpha_state := {"player_position": [11.5, 3.0, -7.25], "inventory": {"schema_version": 1, "slot_count": 0, "stack_limits": {}, "slots": []}}
 	var beta_state := {"player_position": [-21.0, 4.0, 18.5]}
 	if not SaveManager.save_world_state("ci_world_alpha", 13579, alpha_state):
 		_fail("World A player state could not be saved.")
