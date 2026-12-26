@@ -480,6 +480,7 @@ func _run_tests() -> void:
 		return
 	var preview_cell := Vector3i(22, ceili(main_scene._cell_height(Vector2i(22, 20))), 20)
 	var preview_target := {"kind": "ground", "position": Vector3(22.5, main_scene._cell_height(Vector2i(22, 20)), 20.5)}
+	player.set_interaction_mode("place", "wood")
 	if player.inventory_state.add_item("wood", 1) != 0:
 		_fail("Could not seed a wood item for the placement preview test.")
 		return
@@ -498,6 +499,17 @@ func _run_tests() -> void:
 		return
 	if not main_scene.remove_block(preview_cell):
 		_fail("Preview test block could not be removed after confirmation.")
+		return
+	var cancel_cell := Vector3i(23, ceili(main_scene._cell_height(Vector2i(23, 20))), 20)
+	var cancel_target := {"kind": "ground", "position": Vector3(23.5, main_scene._cell_height(Vector2i(23, 20)), 20.5)}
+	player.set_interaction_mode("place", "wood")
+	var wood_before_cancel: int = player.inventory_state.count_item("wood")
+	if not build_ui._prepare_block_placement(cancel_target):
+		_fail("A free cell was rejected before cancellation test.")
+		return
+	build_ui._cancel_block_placement()
+	if build_ui.placement_panel.visible or build_ui.placement_preview != null or player.inventory_state.count_item("wood") != wood_before_cancel or main_scene.placed_blocks.has(main_scene._block_key(cancel_cell)):
+		_fail("Cancelling a placement preview changed inventory or world state.")
 		return
 	player.set_interaction_mode("move")
 
