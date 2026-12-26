@@ -690,3 +690,11 @@
 - Первый запуск Android workflow №1 `51910211114` завершился на шаге Set up Android SDK до установки пакетов/скачивания Godot templates. Причина: `android-actions/setup-android@v3` использовал старое значение packages по умолчанию и пытался установить удалённый Google пакет `tools`; sdkmanager вернул `Failed to find package 'tools'`.
 - Исправление: явно передан `packages: "platform-tools"`; command-line tools уже устанавливаются самим action, остальные требуемые версии SDK/NDK/CMake устанавливаются отдельным шагом.
 - Артефакт APK не создавался; экспорт Godot ещё не запускался. Повторный Android workflow обязателен.
+
+
+### Диагностика Android export: SDK levels в prebuilt APK preset
+
+- Android workflow run №3 `51910281922`: setup Android SDK, установка Platform/Build Tools/NDK/CMake, Godot 4.3 и export templates, генерация debug keystore — SUCCESS. Import Godot — SUCCESS.
+- Экспорт APK остановлен на валидации preset: Godot 4.3 сообщил, что Min SDK и Target SDK можно переопределять только при `gradle_build/use_gradle_build=true`. Мы используем prebuilt APK template (`false`), поэтому эти параметры не должны быть указаны в preset.
+- Исправление: удалены `gradle_build/min_sdk` и `gradle_build/target_sdk`; используются значения встроенного Android template. Документация уточнена; фактические sdkVersion/targetSdkVersion будут проверены по APK через `aapt` после успешного экспорта.
+- Artifact APK не создавался. Следующий Android workflow должен пройти полный экспорт и проверку подписи.
