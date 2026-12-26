@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+signal close_requested
+
 const SaveManager = preload("res://scripts/game_save_manager.gd")
 const DEFAULT_WORLD_ID := "world_default"
 const DEFAULT_WORLD_NAME := "Мой первый мир"
@@ -10,6 +12,7 @@ var status_label: Label
 var create_button: Button
 var rename_button: Button
 var delete_button: Button
+var back_button: Button
 var switch_dialog: ConfirmationDialog
 var rename_dialog: ConfirmationDialog
 var rename_input: LineEdit
@@ -88,6 +91,13 @@ func _build_interface() -> void:
 	delete_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	delete_button.pressed.connect(_on_delete_world)
 	action_row.add_child(delete_button)
+
+	back_button = Button.new()
+	back_button.text = "Назад"
+	back_button.custom_minimum_size = Vector2(0, 44)
+	back_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_button.pressed.connect(_on_back_pressed)
+	column.add_child(back_button)
 
 	status_label = Label.new()
 	status_label.text = "Выберите мир"
@@ -292,6 +302,11 @@ func _cancel_pending_delete() -> void:
 	delete_dialog.hide()
 	pending_delete_world_id = ""
 	_restore_active_selection()
+
+
+
+func _on_back_pressed() -> void:
+	close_requested.emit()
 
 
 func _contains_world(worlds: Array[Dictionary], target_id: String) -> bool:
