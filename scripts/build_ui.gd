@@ -221,7 +221,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_world_pointer_start = event.position
 			return
 		if _world_pointer_active:
-			var is_tap := not _world_pointer_moved and event.position.distance_to(_world_pointer_start) <= 18.0
+			var is_tap: bool = not _world_pointer_moved and event.position.distance_to(_world_pointer_start) <= 18.0
 			_world_pointer_active = false
 			if is_tap:
 				_handle_world_tap(event.position)
@@ -237,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_world_pointer_start = event.position
 		else:
 			if _world_pointer_active:
-				var is_mouse_tap := not _world_pointer_moved and event.position.distance_to(_world_pointer_start) <= 8.0
+				var is_mouse_tap: bool = not _world_pointer_moved and event.position.distance_to(_world_pointer_start) <= 8.0
 				_world_pointer_active = false
 				if is_mouse_tap:
 					_handle_world_tap(event.position)
