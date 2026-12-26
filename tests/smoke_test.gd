@@ -348,8 +348,16 @@ func _run_tests() -> void:
 	if loaded_beta_position.size() != 3 or not is_equal_approx(float(loaded_beta_position[0]), -21.0) or not is_equal_approx(float(loaded_beta_position[1]), 4.0) or not is_equal_approx(float(loaded_beta_position[2]), 18.5):
 		_fail("World B player position did not round-trip independently.")
 		return
-	if loaded_alpha.get("inventory", {}) != alpha_state["inventory"]:
-		_fail("World A inventory payload was not preserved.")
+	var loaded_inventory: Variant = loaded_alpha.get("inventory", null)
+	if not loaded_inventory is Dictionary:
+		_fail("World A inventory payload is missing or is not an object.")
+		return
+	if int(loaded_inventory.get("schema_version", 0)) != 1:
+		_fail("World A inventory schema version was not preserved.")
+		return
+	var loaded_inventory_slots: Variant = loaded_inventory.get("slots", null)
+	if not loaded_inventory_slots is Array or not loaded_inventory_slots.is_empty():
+		_fail("World A inventory slots were not preserved as an empty array.")
 		return
 	if not SaveManager.load_world_state("ci_world_alpha", 24680).is_empty():
 		_fail("World state was accepted with a mismatched World Seed.")
