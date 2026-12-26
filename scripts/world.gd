@@ -15,6 +15,8 @@ const WORLD_DELTA_SCHEMA := 1
 
 @export var world_id := "world_001"
 var height_overrides: Dictionary = {}
+var placed_blocks: Dictionary = {}
+var removed_obstacles: Dictionary = {}
 
 const NEIGHBORS := [
 	Vector2i(1, 0), Vector2i(-1, 0),
@@ -183,8 +185,16 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 	for z in range(CHUNK_SIZE):
 		for x in range(CHUNK_SIZE):
 			var cell := Vector2i(origin_x + x, origin_z + z)
-			if _is_obstacle_cell(cell):
+			if _is_generated_tree_cell(cell):
 				_create_tree(ground, x, z, cell)
+
+	for block_key in placed_blocks.keys():
+		var parts: PackedStringArray = String(block_key).split(",")
+		if parts.size() != 3:
+			continue
+		var block_cell := Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))
+		if floori(float(block_cell.x) / CHUNK_SIZE) == chunk_x and floori(float(block_cell.z) / CHUNK_SIZE) == chunk_z:
+			_create_placed_block(ground, block_cell, String(placed_blocks[block_key]), origin_x, origin_z)
 
 	return ground
 
@@ -230,11 +240,15 @@ func _load_world_delta() -> bool:
 		return false
 
 	var overrides: Variant = data.get("height_overrides", {})
-	if not overrides is Dictionary:
-		push_error("WORLD_DELTA_LOAD_FAILED: height_overrides must be an object.")
+	var blocks: Variant = data.get("placed_blocks", {})
+	var removed: Variant = data.get("removed_obstacles", {})
+	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary:
+		push_error("WORLD_DELTA_LOAD_FAILED: delta sections must be objects.")
 		return false
 
 	height_overrides = overrides
+	placed_blocks = blocks
+	removed_obstacles = removed
 	return true
 
 
@@ -249,7 +263,9 @@ func _save_world_delta() -> bool:
 	var data := {
 		"schema_version": WORLD_DELTA_SCHEMA,
 		"world_seed": WORLD_SEED,
-		"height_overrides": height_overrides
+		"height_overrides": height_overrides,
+		"placed_blocks": placed_blocks,
+		"removed_obstacles": removed_obstacles
 	}
 	var content := JSON.stringify(data, "\t")
 	var temporary_path := path + ".tmp"
@@ -322,14 +338,120 @@ func _rebuild_loaded_chunks() -> void:
 	_update_chunks(current_center)
 
 
-func _is_obstacle_cell(cell: Vector2i) -> bool:
+func _obstacle_key(cell: Vector2i) -> String:
+	return "%d,%d" % [cell.x, cell.y]
+
+
+func _block_key(cell: Vector3i) -> String:
+	return "%d,%d,%d" % [cell.x, cell.y, cell.z]
+
+
+func _is_generated_tree_cell(cell: Vector2i) -> bool:
+	if removed_obstacles.has(_obstacle_key(cell)):
+		return false
 	if cell == Vector2i(4, 0):
 		return true
 	if absi(cell.x) < 3 and absi(cell.y) < 3:
 		return false
-
 	var hash_value := absi(cell.x * 73856093 + cell.y * 19349663 + WORLD_SEED)
 	return hash_value % 127 == 0
+
+
+func _is_obstacle_cell(cell: Vector2i) -> bool:
+	if _is_generated_tree_cell(cell):
+		return true
+	var ground_y := floori(_cell_height(cell))
+	return (
+		placed_blocks.has(_block_key(Vector3i(cell.x, ground_y, cell.y)))
+		or placed_blocks.has(_block_key(Vector3i(cell.x, ground_y + 1, cell.y)))
+	)
+
+
+func _create_placed_block(
+	parent: Node3D,
+	cell: Vector3i,
+	block_id: String,
+	origin_x: int,
+	origin_z: int
+) -> void:
+	var body := StaticBody3D.new()
+	body.name = "PlacedBlock_%d_%d_%d" % [cell.x, cell.y, cell.z]
+	body.position = Vector3(cell.x - origin_x, cell.y, cell.z - origin_z)
+	parent.add_child(body)
+
+	var material := StandardMaterial3D.new()
+	match block_id:
+		"stone":
+			material.albedo_color = Color(0.43, 0.45, 0.48)
+		"wood":
+			material.albedo_color = Color(0.48, 0.30, 0.16)
+		"dirt":
+			material.albedo_color = Color(0.35, 0.23, 0.14)
+		_:
+			material.albedo_color = Color(0.65, 0.1, 0.65)
+
+	var block_mesh := BoxMesh.new()
+	block_mesh.size = Vector3.ONE
+	block_mesh.material = material
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = "BlockMesh"
+	mesh_instance.mesh = block_mesh
+	mesh_instance.position = Vector3(0.5, 0.5, 0.5)
+	body.add_child(mesh_instance)
+
+	var block_shape := BoxShape3D.new()
+	block_shape.size = Vector3.ONE
+	var collision := CollisionShape3D.new()
+	collision.name = "CollisionShape3D"
+	collision.shape = block_shape
+	collision.position = Vector3(0.5, 0.5, 0.5)
+	body.add_child(collision)
+
+
+func place_block(cell: Vector3i, block_id: String) -> bool:
+	if not _is_inside_world(Vector2i(cell.x, cell.z)):
+		return false
+	if cell.y < -4 or cell.y > 16:
+		return false
+	if not ["stone", "wood", "dirt"].has(block_id):
+		return false
+
+	var key := _block_key(cell)
+	var previous: Variant = placed_blocks.get(key, null)
+	placed_blocks[key] = block_id
+	if not _save_world_delta():
+		if previous == null:
+			placed_blocks.erase(key)
+		else:
+			placed_blocks[key] = previous
+		return false
+	_rebuild_loaded_chunks()
+	return true
+
+
+func remove_block(cell: Vector3i) -> bool:
+	var key := _block_key(cell)
+	if not placed_blocks.has(key):
+		return false
+	var previous: Variant = placed_blocks[key]
+	placed_blocks.erase(key)
+	if not _save_world_delta():
+		placed_blocks[key] = previous
+		return false
+	_rebuild_loaded_chunks()
+	return true
+
+
+func remove_obstacle(cell: Vector2i) -> bool:
+	if not _is_generated_tree_cell(cell):
+		return false
+	var key := _obstacle_key(cell)
+	removed_obstacles[key] = true
+	if not _save_world_delta():
+		removed_obstacles.erase(key)
+		return false
+	_rebuild_loaded_chunks()
+	return true
 
 
 func _create_tree(parent: Node3D, local_x: int, local_z: int, world_cell: Vector2i) -> void:
