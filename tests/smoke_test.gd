@@ -106,8 +106,11 @@ func _run_tests() -> void:
 			villager_count += 1
 			if String(village_child.get_meta("npc_id", "")) == "farmer":
 				farmer = village_child
-	if villager_count != 5 or farmer == null:
+	if villager_count != 6 or farmer == null:
 		_fail("Village must create five distinct NPCs, including the farmer.")
+		return
+	if farmer.get_node_or_null("Visual/RoleAccessory/HatBrim") == null:
+		_fail("Farmer visual role accessory is missing.")
 		return
 	if not farmer.has_method("get_next_dialogue") or not farmer.has_method("face_position"):
 		_fail("Villager interaction methods are missing.")

@@ -79,6 +79,9 @@ static func _create_villagers(parent: Node3D, world: Node3D) -> void:
 	_create_villager(parent, world, "resident", "Ника", "Житель", Vector3(0, 2, 11), Color(0.64, 0.38, 0.44), PackedStringArray(["Я живу здесь уже давно.", "На площади часто встречаются соседи."]), [
 		Vector3(0, 2, 11), Vector3(3, 2, 11), Vector3(3, 2, 14), Vector3(0, 2, 14)
 	])
+	_create_villager(parent, world, "gardener", "Тимофей", "Садовник", Vector3(-14, 2, 5), Color(0.50, 0.56, 0.30), PackedStringArray(["Я слежу за грядками и деревьями.", "После дождя растения быстро идут в рост."]), [
+		Vector3(-14, 2, 5), Vector3(-14, 2, 8), Vector3(-17, 2, 8), Vector3(-17, 2, 5)
+	])
 
 
 static func _create_villager(

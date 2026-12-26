@@ -67,6 +67,7 @@ func _build_character_model() -> void:
 	name_tag.font_size = 32
 	name_tag.outline_size = 6
 	_visual.add_child(name_tag)
+	_build_role_accessories()
 
 
 func _make_material(color: Color) -> StandardMaterial3D:
@@ -129,6 +130,35 @@ func _persist_state() -> void:
 	var world := village.get_parent() if village != null else null
 	if world != null and world.has_method("save_villager_state"):
 		world.call("save_villager_state", npc_id, get_persistent_state())
+
+
+func _build_role_accessories() -> void:
+	var accessory_root := Node3D.new()
+	accessory_root.name = "RoleAccessory"
+	_visual.add_child(accessory_root)
+	var straw := _make_material(Color(0.76, 0.64, 0.35))
+	var leather := _make_material(Color(0.27, 0.17, 0.11))
+	var metal := _make_material(Color(0.34, 0.38, 0.41))
+	var cloth := _make_material(Color(0.78, 0.62, 0.30))
+	match npc_id:
+		"farmer":
+			_add_box(accessory_root, "HatBrim", Vector3(0.62, 0.09, 0.58), Vector3(0, 0.91, 0), straw)
+			_add_box(accessory_root, "HatCrown", Vector3(0.36, 0.20, 0.34), Vector3(0, 1.04, 0), straw)
+		"gardener":
+			_add_box(accessory_root, "HatBrim", Vector3(0.58, 0.08, 0.54), Vector3(0, 0.91, 0), _make_material(Color(0.48, 0.42, 0.24)))
+			_add_box(accessory_root, "HatCrown", Vector3(0.34, 0.18, 0.32), Vector3(0, 1.02, 0), straw)
+		"carpenter":
+			_add_box(accessory_root, "ToolPouch", Vector3(0.28, 0.26, 0.16), Vector3(0.36, -0.22, 0.18), leather)
+			_add_box(accessory_root, "ToolHandle", Vector3(0.07, 0.36, 0.07), Vector3(0.35, 0.08, 0.18), straw)
+		"merchant":
+			_add_box(accessory_root, "Satchel", Vector3(0.34, 0.42, 0.22), Vector3(0.38, -0.02, -0.18), leather)
+			_add_box(accessory_root, "SatchelFlap", Vector3(0.36, 0.10, 0.24), Vector3(0.38, 0.18, -0.18), cloth)
+		"guard":
+			_add_box(accessory_root, "Helmet", Vector3(0.46, 0.16, 0.42), Vector3(0, 0.98, 0), metal)
+			_add_box(accessory_root, "ShoulderPadLeft", Vector3(0.22, 0.20, 0.30), Vector3(-0.38, 0.28, 0), metal)
+			_add_box(accessory_root, "ShoulderPadRight", Vector3(0.22, 0.20, 0.30), Vector3(0.38, 0.28, 0), metal)
+		"resident":
+			_add_box(accessory_root, "Scarf", Vector3(0.68, 0.14, 0.38), Vector3(0, 0.37, 0.02), cloth)
 
 
 func face_position(target: Vector3) -> void:
