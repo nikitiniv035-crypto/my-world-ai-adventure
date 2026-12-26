@@ -125,7 +125,7 @@ func _run_tests() -> void:
 	if not main_scene.save_all_villager_states():
 		_fail("Villager states could not be written to the world delta.")
 		return
-	var saved_farmer_state := main_scene.get_villager_state("farmer")
+	var saved_farmer_state: Dictionary = main_scene.call("get_villager_state", "farmer")
 	if int(saved_farmer_state.get("dialogue_index", -1)) != 1 or not saved_farmer_state.has("position"):
 		_fail("Villager dialogue progress and position were not persisted.")
 		return
