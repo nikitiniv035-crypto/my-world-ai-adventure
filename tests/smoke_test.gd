@@ -21,8 +21,19 @@ func _run_tests() -> void:
 	await process_frame
 
 	var picker := main_scene.get_node_or_null("WorldPicker")
-	if picker == null:
-		_fail("WorldPicker CanvasLayer is missing from the main scene.")
+	var main_menu := main_scene.get_node_or_null("MainMenu")
+	if picker == null or main_menu == null:
+		_fail("WorldPicker or MainMenu is missing from the main scene.")
+		return
+	if not main_menu.menu_open or not main_menu.overlay.visible:
+		_fail("The main menu did not open on startup.")
+		return
+	if main_scene.get_node("BuildUI").visible or main_scene.get_node("HUD").visible:
+		_fail("Gameplay controls remained visible behind the startup menu.")
+		return
+	main_menu._on_manage_worlds_pressed()
+	if not picker.visible or main_menu.overlay.visible:
+		_fail("Main menu did not open the world management screen.")
 		return
 	var picker_wait_frames := 0
 	while (picker.world_list == null or picker.world_list.item_count == 0) and picker_wait_frames < 8:
@@ -42,6 +53,22 @@ func _run_tests() -> void:
 		picker_apply_wait_frames += 1
 	if main_scene.world_id != expected_world_id:
 		_fail("World picker selection was not applied to the runtime world.")
+		return
+	main_menu._on_world_picker_close_requested()
+	if picker.visible or not main_menu.overlay.visible:
+		_fail("World management back action did not return to the main menu.")
+		return
+	main_menu._on_continue_pressed()
+	if main_menu.overlay.visible or not main_scene.get_node("BuildUI").visible or not main_scene.get_node("HUD").visible:
+		_fail("Continue action did not restore gameplay controls.")
+		return
+	main_menu._on_open_menu_pressed()
+	if not main_menu.menu_open:
+		_fail("In-game menu button did not reopen the main menu.")
+		return
+	main_menu._on_manage_worlds_pressed()
+	if not picker.visible:
+		_fail("World management could not be reopened from the in-game menu.")
 		return
 	# Give the smoke test a stable, explicitly activated world regardless of
 	# which world the picker selected from persisted profile data.
@@ -377,6 +404,13 @@ func _run_tests() -> void:
 		_fail("World registry did not preserve each world's unique seed.")
 		return
 
+	# Open the management screen from the in-game menu before exercising its actions.
+	main_menu._on_world_picker_close_requested()
+	main_menu._on_open_menu_pressed()
+	main_menu._on_manage_worlds_pressed()
+	if not picker.visible or not main_menu.menu_open:
+		_fail("World management could not be opened while the game was running.")
+		return
 	# Verify the world picker exposes management controls and requires confirmation
 	# before changing the active world.
 	if picker.rename_button == null or picker.delete_button == null or picker.switch_dialog == null or picker.rename_dialog == null or picker.delete_dialog == null:
@@ -451,6 +485,11 @@ func _run_tests() -> void:
 		return
 	picker._refresh_world_list(SaveManager.list_worlds(), picker_active_id)
 	picker._select_list_item(picker_active_id)
+	main_menu._on_world_picker_close_requested()
+	main_menu._on_continue_pressed()
+	if main_menu.menu_open or not main_scene.get_node("BuildUI").visible:
+		_fail("Returning from world management did not resume gameplay.")
+		return
 
 	# Verify that the actual Player inventory model participates in world-state save/restore.
 	var runtime_world_id: String = String(main_scene.world_id)
