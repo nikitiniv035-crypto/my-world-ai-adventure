@@ -45,8 +45,8 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> void:
 
 			if chunk_x == -LOAD_RADIUS and x == 0:
 				_add_quad(surface,
-					Vector3(x, 0, z + 1), Vector3(x, 0, z),
-					Vector3(x, TERRAIN_HEIGHT, z), Vector3(x, TERRAIN_HEIGHT, z + 1),
+					Vector3(x, 0, z + 1), Vector3(x, TERRAIN_HEIGHT, z + 1),
+					Vector3(x, TERRAIN_HEIGHT, z), Vector3(x, 0, z),
 					Vector3.LEFT, Color(0.39, 0.25, 0.14))
 			if chunk_x == LOAD_RADIUS and x == CHUNK_SIZE - 1:
 				_add_quad(surface,
