@@ -21,8 +21,15 @@ func _run_tests() -> void:
 	await process_frame
 
 	var picker := main_scene.get_node_or_null("WorldPicker")
-	if picker == null or picker.get_node_or_null("WorldPickerPanel/VBoxContainer/WorldList") == null:
-		_fail("World selection interface was not created.")
+		if picker == null:
+			_fail("WorldPicker CanvasLayer is missing from the main scene.")
+			return
+	var picker_wait_frames := 0
+	while picker.world_list == null and picker_wait_frames < 8:
+		await process_frame
+		picker_wait_frames += 1
+	if picker.world_list == null or picker.get_node_or_null("WorldPickerPanel") == null:
+		_fail("World selection interface was not initialized after %d frames." % picker_wait_frames)
 		return
 	var chunks := main_scene.get_node_or_null("Chunks") as Node3D
 	if chunks == null:
