@@ -25,6 +25,17 @@ func _run_tests() -> void:
 	if not _check_chunk_contents(chunks):
 		return
 
+	var min_terrain_height := 999.0
+	var max_terrain_height := -999.0
+	for z in range(-16, 33):
+		for x in range(-16, 33):
+			var height := main_scene._vertex_height(x, z)
+			min_terrain_height = minf(min_terrain_height, height)
+			max_terrain_height = maxf(max_terrain_height, height)
+	if max_terrain_height - min_terrain_height < 0.1:
+		_fail("Seeded terrain did not produce measurable height variation.")
+		return
+
 	var player := main_scene.get_node_or_null("Player") as CharacterBody3D
 	if player == null:
 		_fail("Player node is missing.")
@@ -96,7 +107,7 @@ func _run_tests() -> void:
 
 	if not _check_chunk_contents(chunks):
 		return
-	print("SMOKE_TEST_OK: 3x3 streaming; tree collision; A* detour; player follows route to destination.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded rolling terrain; heightmap collision; tree collision; A* detour; player movement.")
 	quit(0)
 
 
@@ -118,8 +129,12 @@ func _check_chunk_contents(chunks: Node3D) -> bool:
 		if collision == null or collision.shape == null:
 			_fail("A terrain chunk has no collision shape.")
 			return false
-		if not collision.shape is BoxShape3D:
-			_fail("Flat terrain chunk must use a BoxShape3D floor collider.")
+		if not collision.shape is HeightMapShape3D:
+			_fail("Terrain chunk must use a HeightMapShape3D collider.")
+			return false
+		var heightmap := collision.shape as HeightMapShape3D
+		if heightmap.map_width != 17 or heightmap.map_depth != 17 or heightmap.map_data.size() != 289:
+			_fail("Terrain heightmap dimensions or data size are invalid.")
 			return false
 	return true
 
