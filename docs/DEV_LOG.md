@@ -730,3 +730,11 @@
 - Обычный Godot validation workflow на том же project icon commit также SUCCESS: run №169 `51910835556`.
 - Android debug export pipeline можно считать работоспособным. Это временно подписанный debug APK; он не является release-сборкой и не должен использоваться для обновлений, подписанных иным ключом.
 - Следующий обязательный этап — скачать APK из artifact и установить на Xiaomi 14T. До физического запуска не утверждать, что сенсорное управление, производительность, графика и сохранения на Android подтверждены.
+
+
+### APK извлечён из artifact и SHA-256 зафиксирован
+
+- Artifact 17897214335 скачан через GitHub Actions и распакован. Внутри найден `MY_WORLD_AI_ADVENTURE-debug.apk` размером 24,392,556 bytes.
+- SHA-256 самого APK: `b87eaa869dd8bf90dbb02625fcd3238154393e7d7166ef36d6708f3ed668351c`.
+- SHA-256 ZIP artifact: `d8eeab4ab6e2a66a3af8f7af8d1f43516a4b4b84abe4d8445422105d19e872c4`.
+- APK-файл доступен в текущем чате как `MY_WORLD_AI_ADVENTURE-debug.apk`; физическая установка на Xiaomi 14T ещё не выполнена.
