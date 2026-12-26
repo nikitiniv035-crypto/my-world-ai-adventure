@@ -3,7 +3,6 @@ extends CharacterBody3D
 const InventoryStateScript = preload("res://scripts/inventory_state.gd")
 
 var inventory_state: RefCounted
-
 @export var move_speed := 4.5
 @export var stop_distance := 0.25
 
@@ -12,6 +11,8 @@ var path_index := 0
 var has_destination := false
 var interaction_mode := "move"
 var selected_block_id := "stone"
+var touch_direction := Vector2.ZERO
+var last_interaction_message := ""
 @onready var camera: Camera3D = $CameraRig/SpringArm3D/Camera3D
 
 
@@ -27,6 +28,26 @@ func reset_inventory_state() -> void:
 	inventory_state = InventoryStateScript.new()
 
 
+func reset_navigation() -> void:
+	path.clear()
+	path_index = 0
+	has_destination = false
+	touch_direction = Vector2.ZERO
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+
+func set_touch_direction(direction: Vector2, pressed: bool) -> void:
+	if pressed:
+		touch_direction = direction.normalized()
+		has_destination = false
+		path.clear()
+	else:
+		# Each button release is followed by the UI sending the combined
+		# remaining direction, so a held perpendicular key remains active.
+		touch_direction = direction.normalized()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var point := Vector2.ZERO
 	var pressed := false
@@ -36,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		point = event.position
 		pressed = true
-	if pressed:
+	if pressed and touch_direction == Vector2.ZERO:
 		_choose_ground_point(point)
 
 
@@ -104,13 +125,45 @@ func _handle_world_hit(hit: Dictionary) -> void:
 	path_index = 0
 	has_destination = true
 
+
+func interact() -> bool:
+	var world := get_parent()
+	if world == null or not world.has_method("harvest_nearby_tree"):
+		last_interaction_message = "Здесь пока нечего собирать"
+		return false
+	var forward := -global_basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.001:
+		forward = Vector3.FORWARD
+	var harvested: bool = world.harvest_nearby_tree(global_position, forward.normalized(), 2.8)
+	if harvested:
+		last_interaction_message = "Дерево срублено"
+	else:
+		last_interaction_message = "Подойдите ближе к дереву и повернитесь к нему"
+	return harvested
+
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= 20.0 * delta
 	else:
 		velocity.y = 0.0
 
-	if has_destination and path_index < path.size():
+	if touch_direction != Vector2.ZERO:
+		var camera_right := camera.global_basis.x
+		var camera_forward := -camera.global_basis.z
+		camera_right.y = 0.0
+		camera_forward.y = 0.0
+		camera_right = camera_right.normalized()
+		camera_forward = camera_forward.normalized()
+		var move_direction := (camera_right * touch_direction.x + camera_forward * -touch_direction.y).normalized()
+		has_destination = false
+		path.clear()
+		velocity.x = move_direction.x * move_speed
+		velocity.z = move_direction.z * move_speed
+		if move_direction.length_squared() > 0.001:
+			$Visual.rotation.y = atan2(move_direction.x, move_direction.z)
+	elif has_destination and path_index < path.size():
 		var waypoint := path[path_index]
 		var offset := waypoint - global_position
 		offset.y = 0.0
@@ -131,7 +184,7 @@ func _physics_process(delta: float) -> void:
 			velocity.z = direction.z * move_speed
 			$Visual.rotation.y = atan2(direction.x, direction.z)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, move_speed)
-		velocity.z = move_toward(velocity.z, 0.0, move_speed)
+		velocity.x = move_toward(velocity.x, 0.0, move_speed * 4.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, move_speed * 4.0 * delta)
 
 	move_and_slide()
