@@ -131,7 +131,7 @@ func interact() -> bool:
 	if world == null or not world.has_method("harvest_nearby_tree"):
 		last_interaction_message = "Здесь пока нечего собирать"
 		return false
-	var forward := -global_basis.z
+	var forward := -$Visual.global_basis.z
 	forward.y = 0.0
 	if forward.length_squared() < 0.001:
 		forward = Vector3.FORWARD
