@@ -374,6 +374,60 @@ func _run_tests() -> void:
 		_fail("World registry did not preserve each world's unique seed.")
 		return
 
+	# Verify the world picker exposes management controls and requires confirmation
+	# before changing the active world.
+	if picker.rename_button == null or picker.delete_button == null or picker.switch_dialog == null or picker.rename_dialog == null or picker.delete_dialog == null:
+		_fail("World picker management controls or confirmation dialogs are missing.")
+		return
+	var picker_active_id: String = String(picker.active_world_id)
+	picker._refresh_world_list(SaveManager.list_worlds(), picker_active_id)
+	var beta_picker_index := -1
+	for index in range(picker.world_list.item_count):
+		var metadata: Dictionary = picker.world_list.get_item_metadata(index)
+		if String(metadata.get("world_id", "")) == "ci_world_beta":
+			beta_picker_index = index
+			break
+	if beta_picker_index < 0:
+		_fail("World picker did not list the newly registered test world.")
+		return
+	picker._on_world_selected(beta_picker_index)
+	if not picker.switch_dialog.visible or main_scene.world_id != picker_active_id:
+		_fail("Selecting another world changed the active world without confirmation.")
+		return
+	picker._cancel_pending_world_switch()
+	if main_scene.world_id != picker_active_id or picker.world_list.selected < 0:
+		_fail("Canceling world switch did not preserve the active world.")
+		return
+	picker.world_list.select(beta_picker_index)
+	picker._on_rename_world()
+	if not picker.rename_dialog.visible:
+		_fail("Rename action did not open its dialog.")
+		return
+	picker.rename_input.text = "Renamed UI World"
+	picker._confirm_rename_world()
+	var renamed_beta_index := -1
+	for index in range(picker.world_list.item_count):
+		var metadata: Dictionary = picker.world_list.get_item_metadata(index)
+		if String(metadata.get("world_id", "")) == "ci_world_beta":
+			renamed_beta_index = index
+			if picker.world_list.get_item_text(index) != "Renamed UI World":
+				_fail("World picker did not refresh the renamed world label.")
+				return
+	if renamed_beta_index < 0:
+		_fail("Renamed world disappeared from the picker.")
+		return
+	picker.world_list.select(renamed_beta_index)
+	picker._on_delete_world()
+	if not picker.delete_dialog.visible:
+		_fail("Delete action did not request confirmation.")
+		return
+	picker._cancel_pending_delete()
+	if not SaveManager.rename_world("ci_world_beta", "Test World B"):
+		_fail("World picker test could not restore the original test world name.")
+		return
+	picker._refresh_world_list(SaveManager.list_worlds(), picker_active_id)
+	picker._select_list_item(picker_active_id)
+
 	# Verify that the actual Player inventory model participates in world-state save/restore.
 	var runtime_world_id: String = String(main_scene.world_id)
 	var runtime_world_seed: int = int(main_scene.world_seed)
