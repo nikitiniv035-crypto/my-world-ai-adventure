@@ -186,6 +186,7 @@ func _update_chunks(center: Vector2i) -> void:
 
 func _rebuild_village() -> void:
 	if is_instance_valid(village_root):
+		remove_child(village_root)
 		village_root.queue_free()
 	village_root = VillageBuilderScript.build(self)
 
@@ -197,7 +198,7 @@ func _vertex_height(world_x: int, world_z: int) -> float:
 
 	var noise_value := terrain_noise.get_noise_2d(float(world_x), float(world_z))
 	var distance_from_start := maxf(absf(float(world_x)), absf(float(world_z)))
-	var blend := clampf((distance_from_start - 4.0) / 8.0, 0.0, 1.0)
+	var blend := clampf((distance_from_start - 24.0) / 12.0, 0.0, 1.0)
 	blend = blend * blend * (3.0 - 2.0 * blend)
 	return TERRAIN_HEIGHT + noise_value * TERRAIN_AMPLITUDE * blend
 
@@ -451,6 +452,8 @@ func _is_generated_tree_cell(cell: Vector2i) -> bool:
 		return false
 	if cell == Vector2i(4, 0):
 		return true
+	if maxi(absi(cell.x), absi(cell.y)) <= 24:
+		return false
 	if absi(cell.x) < 3 and absi(cell.y) < 3:
 		return false
 	var hash_value := absi(cell.x * 73856093 + cell.y * 19349663 + world_seed)
@@ -458,6 +461,8 @@ func _is_generated_tree_cell(cell: Vector2i) -> bool:
 
 
 func _is_obstacle_cell(cell: Vector2i) -> bool:
+	if _is_village_building_cell(cell):
+		return true
 	if _is_generated_tree_cell(cell):
 		return true
 	var ground_y := floori(_cell_height(cell))
@@ -465,6 +470,17 @@ func _is_obstacle_cell(cell: Vector2i) -> bool:
 		placed_blocks.has(_block_key(Vector3i(cell.x, ground_y, cell.y)))
 		or placed_blocks.has(_block_key(Vector3i(cell.x, ground_y + 1, cell.y)))
 	)
+
+
+func _is_village_building_cell(cell: Vector2i) -> bool:
+	var building_centers: Array[Vector2i] = [
+		Vector2i(-11, -11), Vector2i(0, -16), Vector2i(11, -11),
+		Vector2i(-11, 11), Vector2i(11, 11), Vector2i(0, 17)
+	]
+	for center in building_centers:
+		if absi(cell.x - center.x) <= 3 and absi(cell.y - center.y) <= 3:
+			return true
+	return false
 
 
 func _create_placed_block(
