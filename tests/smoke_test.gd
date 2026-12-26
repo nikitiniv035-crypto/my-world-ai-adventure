@@ -33,7 +33,11 @@ func _run_tests() -> void:
 	if not main_scene._is_obstacle_cell(Vector2i(4, 0)):
 		_fail("The deterministic test tree cell (4, 0) is not blocked.")
 		return
-	var origin_chunk := chunks.get_node_or_null("Ground")
+	var origin_chunk: Node3D
+	for chunk in chunks.get_children():
+		if chunk.position == Vector3.ZERO:
+			origin_chunk = chunk
+			break
 	if origin_chunk == null or origin_chunk.get_node_or_null("Obstacle_4_0") == null:
 		_fail("The deterministic test tree is not present in the origin chunk.")
 		return
