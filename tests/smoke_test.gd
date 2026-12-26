@@ -101,10 +101,22 @@ func _run_tests() -> void:
 	if dpad == null or build_ui.direction_buttons.size() != 4:
 		_fail("Four-way virtual movement controls are missing.")
 		return
-	var interact_button := build_ui.get_node_or_null("TouchControls/InteractButton") as Button
-	if interact_button == null:
-		_fail("Tree interaction button is missing.")
+	var build_button := build_ui.get_node_or_null("TouchControls/BuildButton") as Button
+	if build_button == null:
+		_fail("Dedicated build button is missing.")
 		return
+	var block_picker := build_ui.get_node_or_null("TouchControls/BlockPicker")
+	if block_picker == null:
+		_fail("Block picker panel is missing.")
+		return
+	if build_ui.direction_buttons.size() != 4:
+		_fail("Four-way virtual movement controls are missing.")
+		return
+	for button in build_ui.direction_buttons.keys():
+		var direction_button := build_ui.get_node("TouchControls/VirtualDPad/" + String(button)) as Button
+		if direction_button == null or direction_button.size.x < 80.0 or direction_button.size.y < 80.0:
+			_fail("Virtual movement buttons must be at least 80x80 pixels.")
+			return
 	build_ui._on_direction_down("Вверх", Vector2(0, -1))
 	if player.touch_direction != Vector2(0, -1):
 		_fail("Holding the virtual up button did not set player movement direction.")
@@ -113,28 +125,22 @@ func _run_tests() -> void:
 	if player.touch_direction != Vector2.ZERO:
 		_fail("Releasing the virtual direction button did not stop movement input.")
 		return
-	var action_row := build_ui.get_node_or_null("TouchControls/BottomPanel/PanelContent/ActionButtons") as HBoxContainer
-	if action_row == null or action_row.get_child_count() != 5:
-		_fail("Expected five touch interaction buttons.")
+	var action_row := build_ui.get_node_or_null("TouchControls/BottomPanel/PanelContent/ActionButtons")
+	if action_row != null:
+		_fail("Legacy material/mode buttons must be removed.")
 		return
-	var wood_button := build_ui.action_buttons.get("Дерево") as Button
-	var remove_button := build_ui.action_buttons.get("Удалить") as Button
-	var move_button := build_ui.action_buttons.get("Ходьба") as Button
-	if wood_button == null or remove_button == null or move_button == null:
-		_fail("A required touch interaction button is missing.")
+	if build_ui.get_node_or_null("TouchControls/InteractButton") != null:
+		_fail("Legacy separate tree interaction button must be removed.")
 		return
-	wood_button.emit_signal("pressed")
-	if player.interaction_mode != "place" or player.selected_block_id != "wood":
-		_fail("Wood button signal did not select wood placement mode.")
+	build_button.emit_signal("pressed")
+	if not block_picker.visible:
+		_fail("Build button did not open block selection.")
 		return
-	remove_button.emit_signal("pressed")
-	if player.interaction_mode != "remove":
-		_fail("Remove button signal did not select block removal mode.")
+	build_ui._select_build_block("wood")
+	if player.interaction_mode != "place" or player.selected_block_id != "wood" or block_picker.visible:
+		_fail("Selecting a block did not enter placement mode and close the picker.")
 		return
-	move_button.emit_signal("pressed")
-	if player.interaction_mode != "move":
-		_fail("Movement button signal did not restore movement mode.")
-		return
+	player.set_interaction_mode("move")
 
 	if not main_scene._is_obstacle_cell(Vector2i(4, 0)):
 		_fail("The deterministic test tree cell (4, 0) is not blocked.")
@@ -733,8 +739,8 @@ func _run_tests() -> void:
 	await process_frame
 	player.global_position = Vector3(2.5, main_scene._cell_height(Vector2i(4, 0)) + 1.0, 0.5)
 	player.get_node("Visual").rotation.y = -PI / 2.0
-	if not player.interact():
-		_fail("Player could not harvest a nearby tree while facing it: %s." % player.last_interaction_message)
+	if not player.interact_with_tree(Vector2i(4, 0)):
+		_fail("Player could not harvest the tree selected by a screen tap.")
 		return
 	if not main_scene.removed_obstacles.has(main_scene._obstacle_key(Vector2i(4, 0))):
 		_fail("Tree interaction did not persist the harvested tree removal.")
