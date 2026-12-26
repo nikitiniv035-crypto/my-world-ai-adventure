@@ -545,11 +545,39 @@ func remove_obstacle(cell: Vector2i) -> bool:
 	return true
 
 
+func harvest_nearby_tree(from_position: Vector3, forward: Vector3, max_distance: float = 2.8) -> bool:
+	var best_cell := Vector2i(999999, 999999)
+	var best_distance := max_distance
+	var flat_forward := Vector3(forward.x, 0.0, forward.z).normalized()
+	for chunk_value in loaded_chunks.values():
+		var chunk := chunk_value as Node3D
+		if chunk == null or not is_instance_valid(chunk):
+			continue
+		for child in chunk.get_children():
+			if not child.is_in_group("harvestable_tree"):
+				continue
+			var tree := child as Node3D
+			var offset := tree.global_position - from_position
+			offset.y = 0.0
+			var distance := offset.length()
+			if distance < 0.1 or distance > best_distance:
+				continue
+			if flat_forward.dot(offset / distance) < 0.15:
+				continue
+			best_distance = distance
+			best_cell = child.get_meta("tree_cell", Vector2i(999999, 999999))
+	if best_cell.x == 999999:
+		return false
+	return remove_obstacle(best_cell)
+
+
 func _create_tree(parent: Node3D, local_x: int, local_z: int, world_cell: Vector2i) -> void:
 	var base_height := _cell_height(world_cell)
 	var tree := StaticBody3D.new()
 	tree.name = "Obstacle_%d_%d" % [local_x, local_z]
 	tree.position = Vector3(local_x + 0.5, 0, local_z + 0.5)
+	tree.add_to_group("harvestable_tree")
+	tree.set_meta("tree_cell", world_cell)
 	parent.add_child(tree)
 
 	var trunk_mesh := CylinderMesh.new()
