@@ -51,6 +51,17 @@ jobs:
             exit 1
           fi
 
+      - name: Run voxel world smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 /tmp/godot/Godot_v4.3-stable_linux.x86_64 --audio-driver Dummy --path . --rendering-method gl_compatibility --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-tests.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|SMOKE_TEST_FAILED" /tmp/godot-tests.log; then
+            echo "Godot smoke tests reported an error."
+            exit 1
+          fi
+          grep -q "SMOKE_TEST_OK" /tmp/godot-tests.log
+
       - name: Upload Godot logs
         if: always()
         uses: actions/upload-artifact@v4
