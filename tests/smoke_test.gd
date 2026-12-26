@@ -383,7 +383,25 @@ func _run_tests() -> void:
 	# Freeze physics before the first frame so gravity/floor settling cannot alter
 	# the persisted coordinates while this persistence assertion is running.
 	player.set_physics_process(false)
-	await process_frame
+	var restart_picker = main_scene.get_node_or_null("WorldPicker")
+	var restart_wait_frames := 0
+	while (restart_picker == null or restart_picker.world_list == null or restart_picker.world_list.item_count == 0) and restart_wait_frames < 8:
+		await process_frame
+		restart_wait_frames += 1
+	if restart_picker == null or restart_picker.world_list == null or restart_picker.world_list.item_count == 0:
+		_fail("World picker did not initialize after scene recreation.")
+		return
+	var restart_selected: Dictionary = restart_picker.world_list.get_item_metadata(restart_picker.world_list.selected)
+	var restart_selected_id: String = String(restart_selected.get("world_id", ""))
+	while main_scene.world_id != restart_selected_id and restart_wait_frames < 16:
+		await process_frame
+		restart_wait_frames += 1
+	if main_scene.world_id != restart_selected_id:
+		_fail("World picker did not finish selecting a world after scene recreation.")
+		return
+	if not main_scene.activate_world(runtime_world_id, runtime_world_seed):
+		_fail("Could not reactivate the persisted world after scene recreation.")
+		return
 	await process_frame
 	if player.inventory_state == null:
 		_fail("Player inventory model was not initialized after scene recreation.")
