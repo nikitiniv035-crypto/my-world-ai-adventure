@@ -374,6 +374,12 @@ func _run_tests() -> void:
 	if inventory.count_item("wood") != 17:
 		_fail("Inventory stack merge/count is incorrect.")
 		return
+	if not inventory.can_add_item("wood", 3) or inventory.can_add_item("wood", 4):
+		_fail("Inventory capacity preflight did not calculate partial-stack space correctly.")
+		return
+	if inventory.can_add_item("stone", 1):
+		_fail("Inventory capacity preflight accepted an item when all slots were full.")
+		return
 	if inventory.add_item("stone", 6) != 1:
 		_fail("Inventory did not report the unaccepted remainder.")
 		return
@@ -792,6 +798,22 @@ func _run_tests() -> void:
 	if player.inventory_state.count_item("stone") != 2 or not main_scene.removed_resources.has("stone_01"):
 		_fail("Stone collection did not update inventory and persisted resource state.")
 		return
+	build_ui._refresh_inventory_ui()
+	var stone_button := build_ui.inventory_buttons.get("stone") as Button
+	if stone_button == null or not stone_button.text.contains("2"):
+		_fail("Inventory UI did not refresh the collected stone count.")
+		return
+	if not main_scene.activate_world("ci_world_beta", 24680):
+		_fail("Could not switch away after collecting a resource node.")
+		return
+	if not main_scene.activate_world("ci_smoke_test", 20261226):
+		_fail("Could not return to the resource collection test world.")
+		return
+	if main_scene.village_root.get_node_or_null("Rock_stone_01") != null:
+		_fail("Collected stone resource reappeared after switching worlds.")
+		return
+	if player.inventory_state.count_item("wood") != 10 or player.inventory_state.count_item("stone") != 2:
+		_fail("Resource inventory did not survive world switching.")
 	if not main_scene._save_player_state():
 		_fail("Collected resources could not be saved with player state.")
 		return
