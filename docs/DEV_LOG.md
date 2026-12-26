@@ -325,3 +325,15 @@
 - В runtime нет ERROR:, SCRIPT ERROR, Parse Error или SMOKE_TEST_FAILED. Осталось только предупреждение V-Sync виртуального Xvfb-драйвера.
 - Artifact: godot-validation-logs, ID 17894138516, SHA-256 b9ba2db3074ff65cdb4610f2473ab20f4226bb23f7254451eb9b17a6d18c4edf, хранится до 25.01.2027 05:27:31 UTC.
 - Android APK, реальные сенсорные касания, safe-area/системная навигационная панель и Xiaomi 14T пока не проверялись.
+
+
+## 2026-12-26 — Контрольная проверка smoke test с реальными сигналами кнопок
+
+- Проверенный итоговый commit: 0e774487dc5429b3d19261c6d32413acc3db9a25 (включает тестирование pressed-сигналов всех трёх режимов).
+- GitHub Actions run: https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51903015581 — SUCCESS.
+- Job ID: 160470660779. Godot 4.3 stable; import/script parsing, запуск основной сцены, smoke test и загрузка логов завершились success.
+- Smoke test действительно вызывает pressed-сигналы кнопок «Дерево», «Удалить» и «Ходьба» и проверяет, что режим игрока и выбранный блок изменяются ожидаемым образом.
+- Итоговая строка: SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; atomic height/block/obstacle delta save/load and backup recovery.
+- Runtime-лог не содержит фактических ERROR:, SCRIPT ERROR, Parse Error или SMOKE_TEST_FAILED. Остаётся только V-Sync warning виртуального Xvfb-драйвера.
+- Artifact: godot-validation-logs, ID 17893789969, SHA-256 bf3fc7890f47c81af30b0c9de4162474efbbcb29bd00fd0ddc9efd6a8a48f62d, срок хранения до 25.01.2027 05:28:44 UTC.
+- Эта проверка подтверждает программный интерфейс панели и обработку сигналов кнопок в Godot CI, но не реальное касание на Android, safe-area, визуальную компоновку на Xiaomi 14T или работу APK.
