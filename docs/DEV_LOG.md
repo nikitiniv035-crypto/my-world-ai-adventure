@@ -345,4 +345,7 @@
 - Raycast теперь исключает RID самого игрока, чтобы капсула персонажа не перехватывала касание земли или блока.
 - Smoke test дополнен интеграционной проверкой: синтетическое попадание по terrain_ground через режим place создаёт и отображает деревянный блок; попадание по его StaticBody3D через режим remove удаляет блок из сохранённой дельты.
 - Проверка тестирует маршрутизацию действий через player, но не имитирует физическое касание экрана и не заменяет тест на Android.
-- Результат GitHub Actions для этого изменения: ожидается; итог фиксируется только после завершения CI.
+- Подтверждающий GitHub Actions run: https://github.com/nikitiniv035-crypto/my-world-ai-adventure/actions/runs/51903264941 — SUCCESS; проверенный commit: 7c4057933af30de31fea4119b03dd0a5ddc64432; job ID 160471460058.
+- Итоговая строка: SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic height/block/obstacle delta save/load and backup recovery.
+- Import/script parsing, запуск основной сцены, smoke test и загрузка логов завершились success. В фактическом Godot-логе нет ERROR:, SCRIPT ERROR, Parse Error или SMOKE_TEST_FAILED; остаётся V-Sync warning виртуального Xvfb-драйвера.
+- Artifact: godot-validation-logs, ID 17894512968, SHA-256 722a3965164555b367f4eb8d10944d037827606298c1acaaa62fc8261586d026, срок хранения до 25.01.2027 05:31:15 UTC.
