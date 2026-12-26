@@ -145,6 +145,9 @@ func _run_tests() -> void:
 		_fail("Dedicated build button is missing.")
 		return
 	var block_picker := build_ui.get_node_or_null("TouchControls/BlockPicker")
+	if build_ui.get_node_or_null("TouchControls/InventoryBar") == null:
+		_fail("Live inventory resource bar is missing.")
+		return
 	if block_picker == null:
 		_fail("Block picker panel is missing.")
 		return
@@ -174,6 +177,9 @@ func _run_tests() -> void:
 	build_button.emit_signal("pressed")
 	if not block_picker.visible:
 		_fail("Build button did not open block selection.")
+		return
+	if player.inventory_state.add_item("wood", 1) != 0:
+		_fail("Could not seed a wood item for the build-picker test.")
 		return
 	build_ui._select_build_block("wood")
 	if player.interaction_mode != "place" or player.selected_block_id != "wood" or block_picker.visible:
@@ -335,6 +341,9 @@ func _run_tests() -> void:
 	# Verify that the current target-based placement API changes world state.
 	var interaction_cell := Vector3i(20, ceili(main_scene._cell_height(Vector2i(20, 20))), 20)
 	player.set_interaction_mode("place", "wood")
+	if player.inventory_state.add_item("wood", 1) != 0:
+		_fail("Could not seed one wood block for placement transaction test.")
+		return
 	var ground_target := {
 		"kind": "ground",
 		"position": Vector3(20.5, main_scene._cell_height(Vector2i(20, 20)), 20.5)
@@ -345,6 +354,9 @@ func _run_tests() -> void:
 	var interaction_key: String = main_scene._block_key(interaction_cell)
 	if not main_scene.placed_blocks.has(interaction_key):
 		_fail("Target-based placement did not update the persisted world block data.")
+		return
+	if player.inventory_state.count_item("wood") != 0:
+		_fail("Successful placement did not consume exactly one inventory item.")
 		return
 	if not main_scene.remove_block(interaction_cell):
 		_fail("Target-based placement test block could not be removed.")
@@ -770,6 +782,23 @@ func _run_tests() -> void:
 	player.get_node("Visual").rotation.y = -PI / 2.0
 	if not player.interact_with_tree(Vector2i(4, 0)):
 		_fail("Player could not harvest the tree selected by a screen tap.")
+		return
+	if player.inventory_state.count_item("wood") != 10:
+		_fail("Tree harvest did not add three wood items to the existing inventory.")
+		return
+	if not player.interact_with_rock("stone_01"):
+		_fail("Player could not collect the selected stone resource node.")
+		return
+	if player.inventory_state.count_item("stone") != 2 or not main_scene.removed_resources.has("stone_01"):
+		_fail("Stone collection did not update inventory and persisted resource state.")
+		return
+	if not main_scene._save_player_state():
+		_fail("Collected resources could not be saved with player state.")
+		return
+	player.reset_inventory_state()
+	main_scene._restore_player_state()
+	if player.inventory_state.count_item("wood") != 10 or player.inventory_state.count_item("stone") != 2:
+		_fail("Collected wood/stone inventory did not survive player-state restoration.")
 		return
 	if not main_scene.removed_obstacles.has(main_scene._obstacle_key(Vector2i(4, 0))):
 		_fail("Tree interaction did not persist the harvested tree removal.")
