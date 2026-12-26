@@ -164,6 +164,24 @@ func _run_tests() -> void:
 	if build_ui == null or not build_ui.has_method("_open_build_picker"):
 		_fail("Touch build controls are missing.")
 		return
+	var gesture_touch := InputEventScreenTouch.new()
+	gesture_touch.pressed = true
+	gesture_touch.position = Vector2(350, 350)
+	build_ui._unhandled_input(gesture_touch)
+	var gesture_drag := InputEventScreenDrag.new()
+	gesture_drag.position = Vector2(390, 350)
+	gesture_drag.relative = Vector2(40, 0)
+	build_ui._unhandled_input(gesture_drag)
+	var gesture_release := InputEventScreenTouch.new()
+	gesture_release.pressed = false
+	gesture_release.position = gesture_drag.position
+	build_ui._unhandled_input(gesture_release)
+	if bool(build_ui.get("_world_pointer_active")) or not bool(build_ui.get("_world_pointer_moved")):
+		_fail("World drag gesture was not separated from a tap.")
+		return
+	if build_ui.get_node("TouchControls/ContextMenu").visible:
+		_fail("Camera drag incorrectly opened an object context menu.")
+		return
 	var dpad := build_ui.get_node_or_null("TouchControls/VirtualDPad")
 	if dpad == null or build_ui.direction_buttons.size() != 4:
 		_fail("Four-way virtual movement controls are missing.")
