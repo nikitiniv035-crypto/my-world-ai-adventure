@@ -13,6 +13,7 @@
 - ABI: только `arm64-v8a` (целевой смартфон Xiaomi 14T использует ARM64).
 - Minimum/target SDK: используются значения встроенного Android debug template Godot 4.3, поскольку в режиме prebuilt APK эти параметры нельзя переопределять через Gradle-only опции. Фактические значения проверяются через `aapt` после экспорта.
 - Renderer: Compatibility / OpenGL ES.
+- ETC2/ASTC texture import is enabled for Android compatibility; new/changed textures are imported using mobile-friendly compression.
 - Network permission: выключено до появления сетевой функции.
 - Android Auto Backup: выключен; сохранения остаются локальными.
 - Release keystore не создаётся и не хранится в репозитории. Workflow генерирует одноразовый debug keystore для артефакта конкретного запуска.
