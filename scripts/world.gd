@@ -533,6 +533,12 @@ func remove_block(cell: Vector3i) -> bool:
 	return true
 
 
+func harvest_tree_at(cell: Vector2i) -> bool:
+	if not _is_generated_tree_cell(cell) or removed_obstacles.has(_obstacle_key(cell)):
+		return false
+	return remove_obstacle(cell)
+
+
 func remove_obstacle(cell: Vector2i) -> bool:
 	if not _is_generated_tree_cell(cell):
 		return false
