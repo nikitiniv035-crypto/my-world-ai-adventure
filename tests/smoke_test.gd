@@ -94,7 +94,7 @@ func _run_tests() -> void:
 		return
 
 	var build_ui := main_scene.get_node_or_null("BuildUI")
-	if build_ui == null or not build_ui.has_method("select_mode"):
+	if build_ui == null or not build_ui.has_method("_open_build_picker"):
 		_fail("Touch build controls are missing.")
 		return
 	var dpad := build_ui.get_node_or_null("TouchControls/VirtualDPad")
