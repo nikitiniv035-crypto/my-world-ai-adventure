@@ -70,7 +70,12 @@ func _run_tests() -> void:
 		player.global_position.z - 0.5
 	).length()
 	if final_distance > 0.6:
-		_fail("Player did not follow the obstacle-aware route; position: %s; path index: %d/%d; active: %s; remaining distance: %.2f." % [player.global_position, player.path_index, player.path.size(), player.has_destination, final_distance])
+		var last_collision := player.get_last_slide_collision()
+		var collider_name := "none"
+		if last_collision != null and last_collision.get_collider() is Node:
+			collider_name = last_collision.get_collider().name
+		var waypoint := player.path[player.path_index] if player.path_index < player.path.size() else Vector3.ZERO
+		_fail("Player route diagnostic; position: %s; velocity: %s; waypoint: %s; path index: %d/%d; active: %s; floor: %s; collisions: %d; last collider: %s; remaining distance: %.2f." % [player.global_position, player.velocity, waypoint, player.path_index, player.path.size(), player.has_destination, player.is_on_floor(), player.get_slide_collision_count(), collider_name, final_distance])
 		return
 
 	player.global_position.x = 16.1
