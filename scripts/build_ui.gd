@@ -1,24 +1,29 @@
 extends CanvasLayer
 
+const BUTTON_SIZE := Vector2(84, 84)
+const BLOCK_NAMES := {"stone": "Камень", "wood": "Дерево", "dirt": "Земля"}
+
 var player: CharacterBody3D
 var status_label: Label
-var action_buttons: Dictionary = {}
 var direction_buttons: Dictionary = {}
 var held_directions: Dictionary = {}
+var root_control: Control
+var context_panel: PanelContainer
+var context_content: VBoxContainer
+var build_panel: PanelContainer
 
 
 func _ready() -> void:
 	player = get_parent().get_node("Player") as CharacterBody3D
 	_build_controls()
-	select_mode("move", "stone")
 
 
 func _build_controls() -> void:
-	var root := Control.new()
-	root.name = "TouchControls"
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+	root_control = Control.new()
+	root_control.name = "TouchControls"
+	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root_control)
 
 	status_label = Label.new()
 	status_label.name = "ModeStatus"
@@ -26,17 +31,16 @@ func _build_controls() -> void:
 	status_label.anchor_top = 0.0
 	status_label.anchor_right = 1.0
 	status_label.anchor_bottom = 0.0
-	status_label.offset_left = 18.0
-	status_label.offset_top = 72.0
-	status_label.offset_right = -18.0
-	status_label.offset_bottom = 104.0
+	status_label.offset_left = 16.0
+	status_label.offset_top = 70.0
+	status_label.offset_right = -16.0
+	status_label.offset_bottom = 110.0
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.text = "Управление: виртуальные кнопки"
+	status_label.add_theme_font_size_override("font_size", 22)
+	status_label.text = "Движение — кнопками. Нажмите на объект для действий."
 	status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(status_label)
+	root_control.add_child(status_label)
 
-	# Large directional pad, kept above the build toolbar and away from
-	# the Android system gesture area.
 	var dpad := Control.new()
 	dpad.name = "VirtualDPad"
 	dpad.anchor_left = 0.0
@@ -44,69 +48,92 @@ func _build_controls() -> void:
 	dpad.anchor_right = 0.0
 	dpad.anchor_bottom = 1.0
 	dpad.offset_left = 18.0
-	dpad.offset_top = -250.0
-	dpad.offset_right = 178.0
-	dpad.offset_bottom = -96.0
+	dpad.offset_top = -294.0
+	dpad.offset_right = 270.0
+	dpad.offset_bottom = -18.0
 	dpad.mouse_filter = Control.MOUSE_FILTER_PASS
-	root.add_child(dpad)
+	root_control.add_child(dpad)
 
-	_add_direction_button(dpad, "Вверх", Vector2(0, -1), Vector2(52, 0), Vector2(108, 56))
-	_add_direction_button(dpad, "Влево", Vector2(-1, 0), Vector2(0, 52), Vector2(56, 108))
-	_add_direction_button(dpad, "Вниз", Vector2(0, 1), Vector2(52, 104), Vector2(108, 160))
-	_add_direction_button(dpad, "Вправо", Vector2(1, 0), Vector2(104, 52), Vector2(160, 108))
+	_add_direction_button(dpad, "Вверх", Vector2(0, -1), Vector2(84, 0))
+	_add_direction_button(dpad, "Влево", Vector2(-1, 0), Vector2(0, 90))
+	_add_direction_button(dpad, "Вниз", Vector2(0, 1), Vector2(84, 180))
+	_add_direction_button(dpad, "Вправо", Vector2(1, 0), Vector2(168, 90))
 
-	var interact_button := Button.new()
-	interact_button.name = "InteractButton"
-	interact_button.text = "Срубить"
-	interact_button.anchor_left = 1.0
-	interact_button.anchor_top = 1.0
-	interact_button.anchor_right = 1.0
-	interact_button.anchor_bottom = 1.0
-	interact_button.offset_left = -142.0
-	interact_button.offset_top = -226.0
-	interact_button.offset_right = -18.0
-	interact_button.offset_bottom = -170.0
-	interact_button.custom_minimum_size = Vector2(124, 56)
-	interact_button.focus_mode = Control.FOCUS_NONE
-	interact_button.pressed.connect(_on_interact_pressed)
-	root.add_child(interact_button)
+	var build_button := Button.new()
+	build_button.name = "BuildButton"
+	build_button.text = "СТРОИТЬ"
+	build_button.anchor_left = 1.0
+	build_button.anchor_top = 1.0
+	build_button.anchor_right = 1.0
+	build_button.anchor_bottom = 1.0
+	build_button.offset_left = -190.0
+	build_button.offset_top = -126.0
+	build_button.offset_right = -18.0
+	build_button.offset_bottom = -30.0
+	build_button.custom_minimum_size = Vector2(172, 96)
+	build_button.add_theme_font_size_override("font_size", 23)
+	build_button.focus_mode = Control.FOCUS_NONE
+	build_button.pressed.connect(_open_build_picker)
+	root_control.add_child(build_button)
 
-	var panel := PanelContainer.new()
-	panel.name = "BottomPanel"
-	panel.anchor_left = 0.0
-	panel.anchor_top = 1.0
-	panel.anchor_right = 1.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = 10.0
-	panel.offset_top = -88.0
-	panel.offset_right = -10.0
-	panel.offset_bottom = -10.0
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.add_child(panel)
+	context_panel = PanelContainer.new()
+	context_panel.name = "ContextMenu"
+	context_panel.visible = false
+	context_panel.custom_minimum_size = Vector2(230, 0)
+	context_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_control.add_child(context_panel)
+	context_content = VBoxContainer.new()
+	context_content.add_theme_constant_override("separation", 10)
+	context_panel.add_child(context_content)
 
-	var content := VBoxContainer.new()
-	content.name = "PanelContent"
-	panel.add_child(content)
+	build_panel = PanelContainer.new()
+	build_panel.name = "BlockPicker"
+	build_panel.visible = false
+	build_panel.anchor_left = 1.0
+	build_panel.anchor_top = 1.0
+	build_panel.anchor_right = 1.0
+	build_panel.anchor_bottom = 1.0
+	build_panel.offset_left = -250.0
+	build_panel.offset_top = -410.0
+	build_panel.offset_right = -18.0
+	build_panel.offset_bottom = -140.0
+	build_panel.custom_minimum_size = Vector2(220, 260)
+	build_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	root_control.add_child(build_panel)
+	var picker_content := VBoxContainer.new()
+	picker_content.add_theme_constant_override("separation", 10)
+	build_panel.add_child(picker_content)
+	var picker_title := Label.new()
+	picker_title.text = "Выберите блок"
+	picker_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	picker_title.add_theme_font_size_override("font_size", 22)
+	picker_content.add_child(picker_title)
+	for block_id in ["stone", "wood", "dirt"]:
+		var block_button := _make_button(String(BLOCK_NAMES[block_id]), 68)
+		block_button.pressed.connect(_select_build_block.bind(block_id))
+		picker_content.add_child(block_button)
+	var cancel_button := _make_button("Отмена", 58)
+	cancel_button.pressed.connect(func(): build_panel.hide())
+	picker_content.add_child(cancel_button)
 
-	var row := HBoxContainer.new()
-	row.name = "ActionButtons"
-	row.add_theme_constant_override("separation", 4)
-	content.add_child(row)
 
-	_add_button(row, "Ходьба", "move", "stone")
-	_add_button(row, "Камень", "place", "stone")
-	_add_button(row, "Дерево", "place", "wood")
-	_add_button(row, "Земля", "place", "dirt")
-	_add_button(row, "Удалить", "remove", "stone")
+func _make_button(title: String, height: float) -> Button:
+	var button := Button.new()
+	button.text = title
+	button.custom_minimum_size = Vector2(190, height)
+	button.add_theme_font_size_override("font_size", 22)
+	button.focus_mode = Control.FOCUS_NONE
+	return button
 
 
-func _add_direction_button(parent: Control, title: String, direction: Vector2, top_left: Vector2, bottom_right: Vector2) -> void:
+func _add_direction_button(parent: Control, title: String, direction: Vector2, position_value: Vector2) -> void:
 	var button := Button.new()
 	button.name = title
 	button.text = {"Вверх": "▲", "Влево": "◀", "Вниз": "▼", "Вправо": "▶"}.get(title, title)
-	button.position = top_left
-	button.size = bottom_right - top_left
-	button.custom_minimum_size = Vector2(54, 54)
+	button.position = position_value
+	button.size = BUTTON_SIZE
+	button.custom_minimum_size = BUTTON_SIZE
+	button.add_theme_font_size_override("font_size", 34)
 	button.focus_mode = Control.FOCUS_NONE
 	button.button_down.connect(_on_direction_down.bind(title, direction))
 	button.button_up.connect(_on_direction_up.bind(title))
@@ -132,33 +159,76 @@ func _update_player_direction() -> void:
 		player.set_touch_direction(combined.normalized(), combined != Vector2.ZERO)
 
 
-func _on_interact_pressed() -> void:
-	if player == null:
+func _unhandled_input(event: InputEvent) -> void:
+	var point := Vector2.ZERO
+	var pressed := false
+	if event is InputEventScreenTouch and event.pressed:
+		point = event.position
+		pressed = true
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		point = event.position
+		pressed = true
+	if not pressed or player == null:
 		return
-	player.interact()
-	status_label.text = player.last_interaction_message
-
-
-func _add_button(parent: HBoxContainer, title: String, mode: String, block_id: String) -> void:
-	var button := Button.new()
-	button.text = title
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size = Vector2(0, 48)
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(select_mode.bind(mode, block_id))
-	parent.add_child(button)
-	action_buttons[title] = button
-
-
-func select_mode(mode: String, block_id: String = "stone") -> void:
-	if player == null:
+	var target: Dictionary = player.get_screen_interaction_target(point)
+	if target.is_empty():
+		status_label.text = "Объект не найден. Нажмите на дерево или землю."
 		return
-	player.set_interaction_mode(mode, block_id)
-	match mode:
-		"move":
-			status_label.text = "Двигайтесь кнопками слева · «Срубить» рядом с деревом"
-		"place":
-			var block_names := {"stone": "камень", "wood": "дерево", "dirt": "земля"}
-			status_label.text = "Строительство: " + String(block_names.get(block_id, block_id))
-		"remove":
-			status_label.text = "Удаление: коснитесь установленного блока"
+	if player.interaction_mode == "place":
+		var placed: bool = player.place_block_at_target(target)
+		status_label.text = "Блок установлен" if placed else "Не удалось поставить блок здесь"
+		return
+	_show_context_menu(target, point)
+
+
+func _show_context_menu(target: Dictionary, point: Vector2) -> void:
+	for child in context_content.get_children():
+		child.queue_free()
+	context_panel.position = Vector2(
+		clampf(point.x, 12.0, get_viewport().get_visible_rect().size.x - 250.0),
+		clampf(point.y, 100.0, get_viewport().get_visible_rect().size.y - 230.0)
+	)
+	var title := Label.new()
+	var kind := String(target.get("kind", ""))
+	title.text = "Дерево" if kind == "tree" else ("Земля" if kind == "ground" else "Объект")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 22)
+	context_content.add_child(title)
+	if kind == "tree":
+		var chop := _make_button("Срубить дерево", 68)
+		chop.pressed.connect(_perform_tree_action.bind(target))
+		context_content.add_child(chop)
+		var inspect := _make_button("Осмотреть", 58)
+		inspect.pressed.connect(func():
+			status_label.text = "Это дерево. Чтобы срубить его, выберите действие."
+			context_panel.hide()
+		)
+		context_content.add_child(inspect)
+	else:
+		var inspect_ground := _make_button("Осмотреть землю", 58)
+		inspect_ground.pressed.connect(func():
+			status_label.text = "Здесь можно разместить выбранный строительный блок."
+			context_panel.hide()
+		)
+		context_content.add_child(inspect_ground)
+	var close_button := _make_button("Закрыть", 54)
+	close_button.pressed.connect(func(): context_panel.hide())
+	context_content.add_child(close_button)
+	context_panel.show()
+
+
+func _perform_tree_action(target: Dictionary) -> void:
+	var success: bool = player.interact_with_tree(target.get("tree_cell", Vector2i.ZERO))
+	status_label.text = "Дерево срублено" if success else "Не удалось взаимодействовать с деревом"
+	context_panel.hide()
+
+
+func _open_build_picker() -> void:
+	context_panel.hide()
+	build_panel.show()
+
+
+func _select_build_block(block_id: String) -> void:
+	player.set_interaction_mode("place", block_id)
+	build_panel.hide()
+	status_label.text = "Выбран блок «%s». Теперь коснитесь места установки." % String(BLOCK_NAMES[block_id])
