@@ -2,6 +2,7 @@ extends RefCounted
 class_name GameSaveManager
 
 const SCHEMA_VERSION := 1
+const WORLD_STATE_SCHEMA_VERSION := 2
 const PROFILE_PATH := "user://profile/profile.json"
 const WORLD_INDEX_PATH := "user://worlds/index.json"
 
@@ -142,7 +143,8 @@ static func save_world_state(world_id: String, world_seed: int, state: Dictionar
 		if not (coordinate is int or coordinate is float):
 			return false
 	var payload := {
-		"schema_version": SCHEMA_VERSION,
+		"schema_version": WORLD_STATE_SCHEMA_VERSION,
+		"state_schema_version": 1,
 		"world_id": world_id,
 		"world_seed": world_seed,
 		"state": state.duplicate(true)
@@ -157,8 +159,11 @@ static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
 	var payload := _read_dictionary(path)
 	if payload.is_empty():
 		return {}
-	if int(payload.get("schema_version", 0)) != SCHEMA_VERSION:
-		push_error("WORLD_STATE_SCHEMA_UNSUPPORTED")
+	payload = _migrate_world_state_payload(payload)
+	if payload.is_empty():
+		return {}
+	if int(payload.get("state_schema_version", 0)) != 1:
+		push_warning("WORLD_STATE_CONTENT_SCHEMA_UNSUPPORTED: refusing to load unknown player-state content.")
 		return {}
 	if String(payload.get("world_id", "")) != world_id:
 		push_error("WORLD_STATE_ID_MISMATCH")
@@ -176,6 +181,32 @@ static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
 		if not (coordinate is int or coordinate is float):
 			return {}
 	return state.duplicate(true)
+
+
+
+static func _migrate_world_state_payload(source: Dictionary) -> Dictionary:
+	var raw_version: Variant = source.get("schema_version", null)
+	if not (raw_version is int or raw_version is float):
+		push_warning("WORLD_STATE_SCHEMA_INVALID: missing numeric schema version.")
+		return {}
+	var version := int(raw_version)
+	if version < 1 or float(raw_version) != float(version) or version > WORLD_STATE_SCHEMA_VERSION:
+		push_warning("WORLD_STATE_SCHEMA_UNSUPPORTED: refusing to rewrite or apply an unknown schema.")
+		return {}
+
+	var migrated := source.duplicate(true)
+	while version < WORLD_STATE_SCHEMA_VERSION:
+		match version:
+			1:
+				# v1 stored the state envelope without a content-schema marker.
+				# Preserve every original field and introduce an explicit state schema.
+				migrated["state_schema_version"] = 1
+				migrated["schema_version"] = 2
+				version = 2
+			_:
+				push_warning("WORLD_STATE_MIGRATION_MISSING: no migration registered for schema %d." % version)
+				return {}
+	return migrated
 
 
 static func _valid_world_id(world_id: String) -> bool:
