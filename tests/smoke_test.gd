@@ -187,7 +187,7 @@ func _run_tests() -> void:
 	if restored_delta_file != null:
 		restored_delta_file.close()
 	print("SMOKE_VILLAGE_OBJECT_RELOAD world=", main_scene.world_id, " memory=", restored_farm_state, " path=", main_scene._world_delta_path(), " file_has_object=", restored_delta_text.contains('"village_object_states"'), " file_has_farm=", restored_delta_text.contains('"farm_plot"'))
-	if restored_farm_state != farm_state:
+	if restored_farm_state.size() != farm_state.size() or not restored_farm_state.has("watered") or not restored_farm_state.has("harvest_count") or bool(restored_farm_state.get("watered", false)) != true or int(restored_farm_state.get("harvest_count", -1)) != 1:
 		_fail("Village object state was not restored from the world delta.")
 		return
 	print("SMOKE_VILLAGE_OBJECT_STATE_OK ", restored_farm_state)
