@@ -166,6 +166,12 @@ func _run_tests() -> void:
 	if not main_scene.save_village_object_state("farm_plot", farm_state):
 		_fail("Farm object state could not be saved.")
 		return
+	var farm_delta_path: String = main_scene._world_delta_path()
+	var farm_delta_file := FileAccess.open(farm_delta_path, FileAccess.READ)
+	var farm_delta_text := farm_delta_file.get_as_text() if farm_delta_file != null else "<unreadable>"
+	if farm_delta_file != null:
+		farm_delta_file.close()
+	print("SMOKE_VILLAGE_OBJECT_SAVE world=", main_scene.world_id, " memory=", main_scene.get_village_object_state("farm_plot"), " path=", farm_delta_path, " file_has_object=", farm_delta_text.contains('"village_object_states"'), " file_has_farm=", farm_delta_text.contains('"farm_plot"'))
 	if not main_scene.activate_world("ci_world_beta", 24680):
 		_fail("Could not switch to an isolated world for object-state verification.")
 		return
@@ -176,6 +182,11 @@ func _run_tests() -> void:
 		_fail("Could not reload the village object-state test world.")
 		return
 	var restored_farm_state: Dictionary = main_scene.get_village_object_state("farm_plot")
+	var restored_delta_file := FileAccess.open(main_scene._world_delta_path(), FileAccess.READ)
+	var restored_delta_text := restored_delta_file.get_as_text() if restored_delta_file != null else "<unreadable>"
+	if restored_delta_file != null:
+		restored_delta_file.close()
+	print("SMOKE_VILLAGE_OBJECT_RELOAD world=", main_scene.world_id, " memory=", restored_farm_state, " path=", main_scene._world_delta_path(), " file_has_object=", restored_delta_text.contains('"village_object_states"'), " file_has_farm=", restored_delta_text.contains('"farm_plot"'))
 	if restored_farm_state != farm_state:
 		_fail("Village object state was not restored from the world delta.")
 		return
