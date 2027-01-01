@@ -9,6 +9,84 @@ func _run_tests() -> void:
 		if FileAccess.file_exists(save_path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 
+
+	# Simulate process termination after the world delta has been written but
+	# before the matching player inventory snapshot has been committed.
+	var transaction_world_id := "ci_transaction_test"
+	var transaction_seed := 98765
+	var transaction_directory := "user://worlds/%s" % transaction_world_id
+	var transaction_absolute_directory := ProjectSettings.globalize_path(transaction_directory)
+	if DirAccess.make_dir_recursive_absolute(transaction_absolute_directory) != OK:
+		_fail("Transaction recovery test directory could not be created.")
+		return
+	var previous_player_state := {"player_position": [0.0, 3.0, 0.0]}
+	if not SaveManager.save_world_state(transaction_world_id, transaction_seed, previous_player_state):
+		_fail("Transaction recovery baseline player state could not be written.")
+		return
+	var transaction_delta := {
+		"schema_version": 1,
+		"world_seed": transaction_seed,
+		"height_overrides": {},
+		"placed_blocks": {"1,2,3": "stone"},
+		"removed_obstacles": {},
+		"removed_resources": {},
+		"npc_states": {},
+		"village_object_states": {}
+	}
+	var transaction_player_state := {
+		"player_position": [5.0, 3.0, 5.0],
+		"inventory": {
+			"schema_version": 1,
+			"slot_count": 2,
+			"stack_limits": {"wood": 99},
+			"slots": [{"item_id": "wood", "amount": 3}, {}]
+		}
+	}
+	var interrupted_delta_file := FileAccess.open(transaction_directory.path_join("world_delta.json"), FileAccess.WRITE)
+	if interrupted_delta_file == null:
+		_fail("Transaction recovery test could not stage the already-written world delta.")
+		return
+	interrupted_delta_file.store_string(JSON.stringify(transaction_delta, "\\t"))
+	interrupted_delta_file.flush()
+	interrupted_delta_file.close()
+	var interrupted_journal := {
+		"schema_version": 1,
+		"world_id": transaction_world_id,
+		"world_seed": transaction_seed,
+		"world_delta": transaction_delta,
+		"player_state": transaction_player_state
+	}
+	var journal_path := SaveManager._world_transaction_path(transaction_world_id)
+	var journal_file := FileAccess.open(journal_path, FileAccess.WRITE)
+	if journal_file == null:
+		_fail("Transaction recovery test could not create an interrupted journal.")
+		return
+	journal_file.store_string(JSON.stringify(interrupted_journal, "\\t"))
+	journal_file.flush()
+	journal_file.close()
+	if not SaveManager.recover_world_transaction(transaction_world_id, transaction_seed):
+		_fail("Interrupted gameplay transaction was not recovered.")
+		return
+	var recovered_transaction_state := SaveManager.load_world_state(transaction_world_id, transaction_seed)
+	if recovered_transaction_state.get("player_position", []) != [5.0, 3.0, 5.0]:
+		_fail("Transaction recovery did not restore the matching player snapshot.")
+		return
+	var recovered_inventory: Variant = recovered_transaction_state.get("inventory", null)
+	if not recovered_inventory is Dictionary or not recovered_inventory.get("slots", []) is Array or int(recovered_inventory.get("slots", [])[0].get("amount", 0)) != 3:
+		_fail("Transaction recovery did not restore the matching inventory snapshot.")
+		return
+	var recovered_delta_file := FileAccess.open(transaction_directory.path_join("world_delta.json"), FileAccess.READ)
+	var recovered_delta: Variant = JSON.parse_string(recovered_delta_file.get_as_text()) if recovered_delta_file != null else null
+	if recovered_delta_file != null:
+		recovered_delta_file.close()
+	if not recovered_delta is Dictionary or not recovered_delta.get("placed_blocks", {}).has("1,2,3"):
+		_fail("Transaction recovery did not preserve the matching world delta.")
+		return
+	if FileAccess.file_exists(journal_path):
+		_fail("Recovered gameplay transaction journal was not cleaned up.")
+		return
+	print("SMOKE_GAMEPLAY_TRANSACTION_RECOVERY_OK")
+
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
 		_fail("Main scene could not be loaded.")
