@@ -15,6 +15,8 @@ func _run_tests() -> void:
 	var transaction_world_id := "ci_transaction_test"
 	var transaction_seed := 98765
 	var transaction_directory := "user://worlds/%s" % transaction_world_id
+	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(transaction_directory)):
+		SaveManager._remove_directory_recursive(transaction_directory)
 	var transaction_absolute_directory := ProjectSettings.globalize_path(transaction_directory)
 	if DirAccess.make_dir_recursive_absolute(transaction_absolute_directory) != OK:
 		_fail("Transaction recovery test directory could not be created.")
@@ -619,6 +621,21 @@ func _run_tests() -> void:
 	if player.inventory_state.count_item("wood") != 1:
 		_fail("Successful placement did not consume exactly one inventory item.")
 		return
+	var placement_saved_state := SaveManager.load_world_state(main_scene.world_id, main_scene.world_seed)
+	var placement_saved_inventory: Variant = placement_saved_state.get("inventory", null)
+	if not placement_saved_inventory is Dictionary:
+		_fail("Block placement did not immediately persist the inventory snapshot.")
+		return
+	var placement_saved_slots: Variant = placement_saved_inventory.get("slots", null)
+	if not placement_saved_slots is Array:
+		_fail("Block placement persisted an invalid inventory snapshot.")
+		return
+	var placement_saved_wood := 0
+	for saved_slot in placement_saved_slots:
+		if saved_slot is Dictionary and String(saved_slot.get("item_id", "")) == "wood":
+			placement_saved_wood += int(saved_slot.get("amount", 0))
+	if placement_saved_wood != 1:
+		_fail("Block placement did not atomically persist inventory consumption.")
 	if not main_scene.remove_block(interaction_cell):
 		_fail("Target-based placement test block could not be removed.")
 		return
@@ -1134,10 +1151,26 @@ func _run_tests() -> void:
 		_fail("Collected stone resource removal was not persisted in the world delta.")
 		return
 	print("SMOKE_STAGE_DELTA_RELOADED")
-	if player.inventory_state.count_item("wood") != 10 or player.inventory_state.count_item("stone") != 2:
-		_fail("Resource inventory did not survive player-state restoration.")
-	if not main_scene._save_player_state():
-		_fail("Collected resources could not be saved with player state.")
+	var transaction_saved_state := SaveManager.load_world_state(main_scene.world_id, main_scene.world_seed)
+	var transaction_saved_inventory: Variant = transaction_saved_state.get("inventory", null)
+	if not transaction_saved_inventory is Dictionary:
+		_fail("Resource collection did not immediately persist its inventory snapshot.")
+		return
+	var transaction_saved_slots: Variant = transaction_saved_inventory.get("slots", null)
+	if not transaction_saved_slots is Array:
+		_fail("Resource collection persisted an invalid inventory snapshot.")
+		return
+	var saved_wood_count := 0
+	var saved_stone_count := 0
+	for saved_slot in transaction_saved_slots:
+		if saved_slot is Dictionary:
+			match String(saved_slot.get("item_id", "")):
+				"wood":
+					saved_wood_count += int(saved_slot.get("amount", 0))
+				"stone":
+					saved_stone_count += int(saved_slot.get("amount", 0))
+	if saved_wood_count != 10 or saved_stone_count != 2:
+		_fail("Resource collection did not atomically persist world and inventory changes.")
 		return
 	player.reset_inventory_state()
 	main_scene._restore_player_state()
