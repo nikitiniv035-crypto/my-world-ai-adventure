@@ -309,7 +309,16 @@ static func recover_world_transaction(world_id: String, world_seed: int) -> bool
 	if journal_path.is_empty() or world_seed < 0:
 		return false
 	if not FileAccess.file_exists(journal_path):
-		return true
+		var journal_backup_path := journal_path + ".bak"
+		if not FileAccess.file_exists(journal_backup_path):
+			return true
+		var journal_restore_error := DirAccess.rename_absolute(
+			ProjectSettings.globalize_path(journal_backup_path),
+			ProjectSettings.globalize_path(journal_path)
+		)
+		if journal_restore_error != OK:
+			push_error("WORLD_TRANSACTION_RECOVERY_FAILED: journal backup could not be restored.")
+			return false
 
 	var journal := _read_dictionary(journal_path)
 	if journal.is_empty():
