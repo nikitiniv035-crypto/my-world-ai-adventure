@@ -243,6 +243,8 @@ static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
 	var path := _world_state_path(world_id)
 	if path.is_empty() or world_seed < 0:
 		return {}
+	if not recover_world_transaction(world_id, world_seed):
+		return {}
 	var payload := _read_dictionary(path)
 	if payload.is_empty():
 		return {}
