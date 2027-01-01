@@ -46,7 +46,7 @@ func _run_tests() -> void:
 	if interrupted_delta_file == null:
 		_fail("Transaction recovery test could not stage the already-written world delta.")
 		return
-	interrupted_delta_file.store_string(JSON.stringify(transaction_delta, "\\t"))
+	interrupted_delta_file.store_string(JSON.stringify(transaction_delta, "\t"))
 	interrupted_delta_file.flush()
 	interrupted_delta_file.close()
 	var interrupted_journal := {
@@ -61,7 +61,7 @@ func _run_tests() -> void:
 	if journal_file == null:
 		_fail("Transaction recovery test could not create an interrupted journal.")
 		return
-	journal_file.store_string(JSON.stringify(interrupted_journal, "\\t"))
+	journal_file.store_string(JSON.stringify(interrupted_journal, "\t"))
 	journal_file.flush()
 	journal_file.close()
 	if not SaveManager.recover_world_transaction(transaction_world_id, transaction_seed):
@@ -72,8 +72,16 @@ func _run_tests() -> void:
 		_fail("Transaction recovery did not restore the matching player snapshot.")
 		return
 	var recovered_inventory: Variant = recovered_transaction_state.get("inventory", null)
-	if not recovered_inventory is Dictionary or not recovered_inventory.get("slots", []) is Array or int(recovered_inventory.get("slots", [])[0].get("amount", 0)) != 3:
+	if not recovered_inventory is Dictionary:
 		_fail("Transaction recovery did not restore the matching inventory snapshot.")
+		return
+	var recovered_slots: Variant = recovered_inventory.get("slots", null)
+	if not recovered_slots is Array or recovered_slots.size() != 2:
+		_fail("Transaction recovery did not restore the matching inventory slots.")
+		return
+	var recovered_first_slot: Variant = recovered_slots[0]
+	if not recovered_first_slot is Dictionary or int(recovered_first_slot.get("amount", 0)) != 3:
+		_fail("Transaction recovery did not restore the matching inventory amount.")
 		return
 	var recovered_delta_file := FileAccess.open(transaction_directory.path_join("world_delta.json"), FileAccess.READ)
 	var recovered_delta: Variant = JSON.parse_string(recovered_delta_file.get_as_text()) if recovered_delta_file != null else null
