@@ -427,6 +427,29 @@ func _save_world_delta() -> bool:
 	return true
 
 
+func _world_delta_snapshot() -> Dictionary:
+	return {
+		"schema_version": WORLD_DELTA_SCHEMA,
+		"world_seed": world_seed,
+		"height_overrides": height_overrides.duplicate(true),
+		"placed_blocks": placed_blocks.duplicate(true),
+		"removed_obstacles": removed_obstacles.duplicate(true),
+		"removed_resources": removed_resources.duplicate(true),
+		"npc_states": npc_states.duplicate(true),
+		"village_object_states": village_object_states.duplicate(true)
+	}
+
+
+func _commit_inventory_transaction(delta_snapshot: Dictionary, inventory_snapshot: Dictionary) -> bool:
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
+		return false
+	var player_state := _player_state_payload()
+	if player_state.is_empty():
+		return false
+	player_state["inventory"] = inventory_snapshot.duplicate(true)
+	return SaveManager.commit_world_transaction(world_id, world_seed, delta_snapshot, player_state)
+
+
 func set_terrain_vertex_height(vertex: Vector2i, height: float) -> bool:
 	var min_vertex := MIN_CHUNK * CHUNK_SIZE
 	var max_vertex := (MAX_CHUNK + 1) * CHUNK_SIZE
@@ -677,6 +700,51 @@ func harvest_rock_at(resource_id: String) -> bool:
 		var rock := village_root.get_node_or_null("Rock_" + resource_id)
 		if rock != null:
 			rock.queue_free()
+	return true
+
+
+func commit_tree_harvest(cell: Vector2i, inventory_snapshot: Dictionary) -> bool:
+	if not _is_generated_tree_cell(cell) or removed_obstacles.has(_obstacle_key(cell)):
+		return false
+	var next_removed := removed_obstacles.duplicate(true)
+	next_removed[_obstacle_key(cell)] = true
+	var next_delta := _world_delta_snapshot()
+	next_delta["removed_obstacles"] = next_removed
+	if not _commit_inventory_transaction(next_delta, inventory_snapshot):
+		return false
+	removed_obstacles = next_removed
+	_rebuild_loaded_chunks()
+	return true
+
+
+func commit_rock_harvest(resource_id: String, inventory_snapshot: Dictionary) -> bool:
+	if resource_id.is_empty() or removed_resources.has(resource_id):
+		return false
+	var next_removed := removed_resources.duplicate(true)
+	next_removed[resource_id] = true
+	var next_delta := _world_delta_snapshot()
+	next_delta["removed_resources"] = next_removed
+	if not _commit_inventory_transaction(next_delta, inventory_snapshot):
+		return false
+	removed_resources = next_removed
+	if is_instance_valid(village_root):
+		var rock := village_root.get_node_or_null("Rock_" + resource_id)
+		if rock != null:
+			rock.queue_free()
+	return true
+
+
+func commit_block_placement(cell: Vector3i, block_id: String, inventory_snapshot: Dictionary) -> bool:
+	if not can_place_block(cell, block_id):
+		return false
+	var next_blocks := placed_blocks.duplicate(true)
+	next_blocks[_block_key(cell)] = block_id
+	var next_delta := _world_delta_snapshot()
+	next_delta["placed_blocks"] = next_blocks
+	if not _commit_inventory_transaction(next_delta, inventory_snapshot):
+		return false
+	placed_blocks = next_blocks
+	_rebuild_loaded_chunks()
 	return true
 
 
