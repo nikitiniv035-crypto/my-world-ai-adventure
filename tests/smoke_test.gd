@@ -623,7 +623,7 @@ func _run_tests() -> void:
 	if player.inventory_state.count_item("wood") != 1:
 		_fail("Successful placement did not consume exactly one inventory item.")
 		return
-	var placement_saved_state := SaveManager.load_world_state(main_scene.world_id, main_scene.world_seed)
+	var placement_saved_state: Dictionary = SaveManagerScript.load_world_state(main_scene.world_id, main_scene.world_seed)
 	var placement_saved_inventory: Variant = placement_saved_state.get("inventory", null)
 	if not placement_saved_inventory is Dictionary:
 		_fail("Block placement did not immediately persist the inventory snapshot.")
@@ -1153,7 +1153,7 @@ func _run_tests() -> void:
 		_fail("Collected stone resource removal was not persisted in the world delta.")
 		return
 	print("SMOKE_STAGE_DELTA_RELOADED")
-	var transaction_saved_state := SaveManager.load_world_state(main_scene.world_id, main_scene.world_seed)
+	var transaction_saved_state: Dictionary = SaveManagerScript.load_world_state(main_scene.world_id, main_scene.world_seed)
 	var transaction_saved_inventory: Variant = transaction_saved_state.get("inventory", null)
 	if not transaction_saved_inventory is Dictionary:
 		_fail("Resource collection did not immediately persist its inventory snapshot.")
