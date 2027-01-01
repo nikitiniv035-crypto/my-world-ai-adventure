@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SaveManagerScript = preload("res://scripts/game_save_manager.gd")
+
 func _initialize() -> void:
 	call_deferred("_run_tests")
 
@@ -16,13 +18,13 @@ func _run_tests() -> void:
 	var transaction_seed := 98765
 	var transaction_directory := "user://worlds/%s" % transaction_world_id
 	if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(transaction_directory)):
-		SaveManager._remove_directory_recursive(transaction_directory)
+		SaveManagerScript._remove_directory_recursive(transaction_directory)
 	var transaction_absolute_directory := ProjectSettings.globalize_path(transaction_directory)
 	if DirAccess.make_dir_recursive_absolute(transaction_absolute_directory) != OK:
 		_fail("Transaction recovery test directory could not be created.")
 		return
 	var previous_player_state := {"player_position": [0.0, 3.0, 0.0]}
-	if not SaveManager.save_world_state(transaction_world_id, transaction_seed, previous_player_state):
+	if not SaveManagerScript.save_world_state(transaction_world_id, transaction_seed, previous_player_state):
 		_fail("Transaction recovery baseline player state could not be written.")
 		return
 	var transaction_delta := {
@@ -58,7 +60,7 @@ func _run_tests() -> void:
 		"world_delta": transaction_delta,
 		"player_state": transaction_player_state
 	}
-	var journal_path := SaveManager._world_transaction_path(transaction_world_id)
+	var journal_path := SaveManagerScript._world_transaction_path(transaction_world_id)
 	var journal_file := FileAccess.open(journal_path, FileAccess.WRITE)
 	if journal_file == null:
 		_fail("Transaction recovery test could not create an interrupted journal.")
@@ -66,10 +68,10 @@ func _run_tests() -> void:
 	journal_file.store_string(JSON.stringify(interrupted_journal, "\t"))
 	journal_file.flush()
 	journal_file.close()
-	if not SaveManager.recover_world_transaction(transaction_world_id, transaction_seed):
+	if not SaveManagerScript.recover_world_transaction(transaction_world_id, transaction_seed):
 		_fail("Interrupted gameplay transaction was not recovered.")
 		return
-	var recovered_transaction_state := SaveManager.load_world_state(transaction_world_id, transaction_seed)
+	var recovered_transaction_state: Dictionary = SaveManagerScript.load_world_state(transaction_world_id, transaction_seed)
 	if recovered_transaction_state.get("player_position", []) != [5.0, 3.0, 5.0]:
 		_fail("Transaction recovery did not restore the matching player snapshot.")
 		return
