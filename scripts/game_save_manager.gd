@@ -271,6 +271,106 @@ static func load_world_state(world_id: String, world_seed: int) -> Dictionary:
 
 
 
+static func _world_delta_path_for_id(world_id: String) -> String:
+	if not _valid_world_id(world_id):
+		return ""
+	return "user://worlds/%s/world_delta.json" % world_id
+
+
+static func _world_transaction_path(world_id: String) -> String:
+	if not _valid_world_id(world_id):
+		return ""
+	return "user://worlds/%s/gameplay_transaction.json" % world_id
+
+
+static func _valid_player_state(state: Dictionary) -> bool:
+	var position: Variant = state.get("player_position", null)
+	if not position is Array or position.size() != 3:
+		return false
+	for coordinate in position:
+		if not (coordinate is int or coordinate is float):
+			return false
+	return true
+
+
+static func _valid_world_delta_snapshot(world_seed: int, delta: Dictionary) -> bool:
+	if int(delta.get("schema_version", 0)) != 1 or int(delta.get("world_seed", -1)) != world_seed:
+		return false
+	for section in ["height_overrides", "placed_blocks", "removed_obstacles", "removed_resources", "npc_states", "village_object_states"]:
+		if not delta.get(section, {}) is Dictionary:
+			return false
+	return true
+
+
+static func recover_world_transaction(world_id: String, world_seed: int) -> bool:
+	var journal_path := _world_transaction_path(world_id)
+	if journal_path.is_empty() or world_seed < 0:
+		return false
+	if not FileAccess.file_exists(journal_path):
+		return true
+
+	var journal := _read_dictionary(journal_path)
+	if journal.is_empty():
+		push_error("WORLD_TRANSACTION_RECOVERY_FAILED: journal is unreadable.")
+		return false
+	if int(journal.get("schema_version", 0)) != 1 or String(journal.get("world_id", "")) != world_id or int(journal.get("world_seed", -1)) != world_seed:
+		push_error("WORLD_TRANSACTION_RECOVERY_FAILED: journal identity or schema mismatch.")
+		return false
+	var delta: Variant = journal.get("world_delta", null)
+	var state: Variant = journal.get("player_state", null)
+	if not delta is Dictionary or not state is Dictionary:
+		push_error("WORLD_TRANSACTION_RECOVERY_FAILED: journal snapshots are missing.")
+		return false
+	if not _valid_world_delta_snapshot(world_seed, delta) or not _valid_player_state(state):
+		push_error("WORLD_TRANSACTION_RECOVERY_FAILED: journal snapshots failed validation.")
+		return false
+
+	var delta_path := _world_delta_path_for_id(world_id)
+	var player_path := _world_state_path(world_id)
+	var state_envelope := {
+		"schema_version": WORLD_STATE_SCHEMA_VERSION,
+		"state_schema_version": 1,
+		"world_id": world_id,
+		"world_seed": world_seed,
+		"state": state.duplicate(true)
+	}
+	if not _atomic_write(delta_path, JSON.stringify(delta, "\t")):
+		push_error("WORLD_TRANSACTION_RECOVERY_FAILED: world delta could not be committed.")
+		return false
+	if not _atomic_write(player_path, JSON.stringify(state_envelope, "\t")):
+		push_error("WORLD_TRANSACTION_RECOVERY_FAILED: player state could not be committed.")
+		return false
+
+	var remove_error := DirAccess.remove_absolute(ProjectSettings.globalize_path(journal_path))
+	if remove_error != OK and FileAccess.file_exists(journal_path):
+		push_warning("WORLD_TRANSACTION_CLEANUP_PENDING: committed journal will be replayed on next load.")
+	return true
+
+
+static func commit_world_transaction(world_id: String, world_seed: int, world_delta: Dictionary, player_state: Dictionary) -> bool:
+	if not _valid_world_id(world_id) or world_seed < 0:
+		return false
+	if not _valid_world_delta_snapshot(world_seed, world_delta) or not _valid_player_state(player_state):
+		push_error("WORLD_TRANSACTION_REJECTED: invalid transaction snapshot.")
+		return false
+	if not recover_world_transaction(world_id, world_seed):
+		return false
+
+	var journal_path := _world_transaction_path(world_id)
+	var journal := {
+		"schema_version": 1,
+		"world_id": world_id,
+		"world_seed": world_seed,
+		"world_delta": world_delta.duplicate(true),
+		"player_state": player_state.duplicate(true)
+	}
+	if not _atomic_write(journal_path, JSON.stringify(journal, "\t")):
+		push_error("WORLD_TRANSACTION_JOURNAL_FAILED: transaction was not started.")
+		return false
+	return recover_world_transaction(world_id, world_seed)
+
+
+
 static func _migrate_world_state_payload(source: Dictionary) -> Dictionary:
 	var raw_version: Variant = source.get("schema_version", null)
 	if not (raw_version is int or raw_version is float):
