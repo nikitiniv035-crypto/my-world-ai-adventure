@@ -97,6 +97,42 @@ func _run_tests() -> void:
 	if FileAccess.file_exists(journal_path):
 		_fail("Recovered gameplay transaction journal was not cleaned up.")
 		return
+
+	var backup_transaction_delta := transaction_delta.duplicate(true)
+	backup_transaction_delta["placed_blocks"] = {"2,2,3": "wood"}
+	var backup_transaction_player_state := {
+		"player_position": [7.0, 3.0, 7.0],
+		"inventory": {
+			"schema_version": 1,
+			"slot_count": 2,
+			"stack_limits": {"wood": 99},
+			"slots": [{"item_id": "wood", "amount": 4}, {}]
+		}
+	}
+	var backup_journal := {
+		"schema_version": 1,
+		"world_id": transaction_world_id,
+		"world_seed": transaction_seed,
+		"world_delta": backup_transaction_delta,
+		"player_state": backup_transaction_player_state
+	}
+	var backup_journal_file := FileAccess.open(journal_path + ".bak", FileAccess.WRITE)
+	if backup_journal_file == null:
+		_fail("Transaction recovery test could not stage a journal backup.")
+		return
+	backup_journal_file.store_string(JSON.stringify(backup_journal, "\t"))
+	backup_journal_file.flush()
+	backup_journal_file.close()
+	if not SaveManagerScript.recover_world_transaction(transaction_world_id, transaction_seed):
+		_fail("Transaction recovery did not restore a journal backup.")
+		return
+	var backup_recovered_state: Dictionary = SaveManagerScript.load_world_state(transaction_world_id, transaction_seed)
+	if backup_recovered_state.get("player_position", []) != [7.0, 3.0, 7.0]:
+		_fail("Journal backup recovery did not restore the latest player snapshot.")
+		return
+	if FileAccess.file_exists(journal_path) or FileAccess.file_exists(journal_path + ".bak"):
+		_fail("Journal backup recovery did not clean up the transaction files.")
+		return
 	print("SMOKE_GAMEPLAY_TRANSACTION_RECOVERY_OK")
 
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
