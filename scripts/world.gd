@@ -315,6 +315,8 @@ func _world_delta_path() -> String:
 
 
 func _load_world_delta() -> bool:
+	if not SaveManager.recover_world_transaction(world_id, world_seed):
+		return false
 	var path := _world_delta_path()
 	var backup_path := path + ".bak"
 	if not FileAccess.file_exists(path) and FileAccess.file_exists(backup_path):
