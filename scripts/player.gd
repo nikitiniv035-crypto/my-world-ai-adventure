@@ -210,19 +210,32 @@ func can_place_block_at_cell(block_cell: Vector3i) -> bool:
 	return true
 
 
+func _copy_inventory_state() -> RefCounted:
+	if inventory_state == null:
+		return null
+	var candidate: RefCounted = InventoryStateScript.new()
+	if not candidate.load_dict(inventory_state.to_dict()):
+		return null
+	return candidate
+
+
 func place_block_at_cell(block_cell: Vector3i) -> bool:
 	if not can_place_block_at_cell(block_cell):
 		return false
 	var world := get_parent()
-	if not inventory_state.remove_item(selected_block_id, 1):
+	if world == null or not world.has_method("commit_block_placement"):
 		return false
-	if not bool(world.call("place_block", block_cell, selected_block_id)):
-		inventory_state.add_item(selected_block_id, 1)
+	var candidate := _copy_inventory_state()
+	if candidate == null or not candidate.remove_item(selected_block_id, 1):
+		return false
+	if not world.commit_block_placement(block_cell, selected_block_id, candidate.to_dict()):
 		last_interaction_message = "Не удалось сохранить блок"
+		return false
+	if not inventory_state.load_dict(candidate.to_dict()):
+		push_error("INVENTORY_TRANSACTION_FAILED: committed block inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Блок размещён"
 	return true
-
 
 func place_block_at_target(target: Dictionary) -> bool:
 	if String(target.get("kind", "")) != "ground" or interaction_mode != "place":
@@ -232,16 +245,19 @@ func place_block_at_target(target: Dictionary) -> bool:
 
 func interact_with_tree(tree_cell: Vector2i) -> bool:
 	var world := get_parent()
-	if world == null or not world.has_method("harvest_tree_at") or inventory_state == null:
+	if world == null or not world.has_method("commit_tree_harvest") or inventory_state == null:
 		return false
-	if not inventory_state.can_add_item("wood", 3):
+	var candidate := _copy_inventory_state()
+	if candidate == null or not candidate.can_add_item("wood", 3):
 		last_interaction_message = "Нет места для древесины"
 		return false
-	if not world.harvest_tree_at(tree_cell):
-		last_interaction_message = "Дерево недоступно"
+	if candidate.add_item("wood", 3) != 0:
 		return false
-	if inventory_state.add_item("wood", 3) != 0:
-		push_error("INVENTORY_TRANSACTION_FAILED: wood could not be committed after tree harvest.")
+	if not world.commit_tree_harvest(tree_cell, candidate.to_dict()):
+		last_interaction_message = "Дерево недоступно или сохранение не удалось"
+		return false
+	if not inventory_state.load_dict(candidate.to_dict()):
+		push_error("INVENTORY_TRANSACTION_FAILED: committed wood inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Получено: древесина ×3"
 	return true
@@ -249,16 +265,19 @@ func interact_with_tree(tree_cell: Vector2i) -> bool:
 
 func interact_with_rock(resource_id: String) -> bool:
 	var world := get_parent()
-	if world == null or not world.has_method("harvest_rock_at") or inventory_state == null:
+	if world == null or not world.has_method("commit_rock_harvest") or inventory_state == null:
 		return false
-	if not inventory_state.can_add_item("stone", 2):
+	var candidate := _copy_inventory_state()
+	if candidate == null or not candidate.can_add_item("stone", 2):
 		last_interaction_message = "Нет места для камня"
 		return false
-	if not world.harvest_rock_at(resource_id):
-		last_interaction_message = "Камень недоступен"
+	if candidate.add_item("stone", 2) != 0:
 		return false
-	if inventory_state.add_item("stone", 2) != 0:
-		push_error("INVENTORY_TRANSACTION_FAILED: stone could not be committed after rock harvest.")
+	if not world.commit_rock_harvest(resource_id, candidate.to_dict()):
+		last_interaction_message = "Камень недоступен или сохранение не удалось"
+		return false
+	if not inventory_state.load_dict(candidate.to_dict()):
+		push_error("INVENTORY_TRANSACTION_FAILED: committed stone inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Получено: камень ×2"
 	return true
