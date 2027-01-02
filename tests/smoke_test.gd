@@ -139,6 +139,8 @@ func _run_tests() -> void:
 		return
 	if not await _test_terrain_collision_physics():
 		return
+	if not _test_terrain_mesh_build_cost():
+		return
 
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
@@ -1418,3 +1420,54 @@ func _create_physics_spike_character(character_name: String, spawn_position: Vec
 	collision.shape = capsule
 	actor.add_child(collision)
 	return actor
+
+
+func _test_terrain_mesh_build_cost() -> bool:
+	var heights := PackedFloat32Array()
+	for index in range(17 * 17):
+		heights.append(2.0)
+
+	var chunk_origins: Array[Vector2i] = []
+	for z in [-16, 0, 16]:
+		for x in [-16, 0, 16]:
+			chunk_origins.append(Vector2i(x, z))
+
+	var scenarios := {
+		"intact": {},
+		"sparse": {},
+		"dense": {}
+	}
+	for origin in chunk_origins:
+		scenarios["sparse"]["%d,%d" % [origin.x + 8, origin.y + 8]] = true
+		for z in range(6, 10):
+			for x in range(6, 10):
+				scenarios["dense"]["%d,%d" % [origin.x + x, origin.y + z]] = true
+
+	var timings: Dictionary = {}
+	var vertex_totals: Dictionary = {}
+	for scenario_name in ["intact", "sparse", "dense"]:
+		var started := Time.get_ticks_usec()
+		var total_vertices := 0
+		for origin in chunk_origins:
+			var built := TerrainCellMeshBuilder.build_chunk(
+				16, origin, heights, scenarios[scenario_name]
+			)
+			if built.is_empty():
+				_fail("Terrain chunk benchmark failed to build scenario %s." % scenario_name)
+				return false
+			var mesh := built["mesh"] as ArrayMesh
+			var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			total_vertices += vertices.size()
+		timings[scenario_name] = Time.get_ticks_usec() - started
+		vertex_totals[scenario_name] = total_vertices
+
+	print(
+		"SMOKE_TERRAIN_BUILD_BENCHMARK: chunks=9 chunk_size=16 "
+		+ "intact_us=%d sparse_us=%d dense_us=%d "
+		+ "intact_vertices=%d sparse_vertices=%d dense_vertices=%d"
+		% [
+			int(timings["intact"]), int(timings["sparse"]), int(timings["dense"]),
+			int(vertex_totals["intact"]), int(vertex_totals["sparse"]), int(vertex_totals["dense"])
+		]
+	)
+	return true
