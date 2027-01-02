@@ -568,13 +568,31 @@ func _show_context_menu(target: Dictionary, point: Vector2) -> void:
 			context_panel.hide()
 		)
 		context_content.add_child(inspect)
-	else:
+	elif kind == "ground":
+		var world := get_parent()
+		var terrain_cell: Vector2i = target.get("terrain_cell", Vector2i.ZERO)
+		var surface_normal: Vector3 = target.get("normal", Vector3.UP)
+		if (
+			surface_normal.y >= 0.6
+			and world.has_method("can_dig_terrain_cell")
+			and bool(world.call("can_dig_terrain_cell", terrain_cell))
+		):
+			var dig_button := _make_button("Копать", 64)
+			dig_button.pressed.connect(_perform_terrain_dig.bind(terrain_cell))
+			context_content.add_child(dig_button)
 		var inspect_ground := _make_button("Осмотреть землю", 58)
 		inspect_ground.pressed.connect(func():
-			status_label.text = "Здесь можно разместить выбранный строительный блок."
+			status_label.text = "Здесь можно выкопать землю или разместить выбранный строительный блок."
 			context_panel.hide()
 		)
 		context_content.add_child(inspect_ground)
+	else:
+		var inspect_object := _make_button("Осмотреть", 58)
+		inspect_object.pressed.connect(func():
+			status_label.text = "Этот объект пока нельзя изменить."
+			context_panel.hide()
+		)
+		context_content.add_child(inspect_object)
 	var close_button := _make_button("Закрыть", 54)
 	close_button.pressed.connect(func(): context_panel.hide())
 	context_content.add_child(close_button)
@@ -613,6 +631,12 @@ func _inspect_village_object(target: Dictionary) -> void:
 		status_label.text = "Информация об объекте недоступна"
 	else:
 		status_label.text = "%s: %s" % [String(info.get("title", "Объект")), String(info.get("description", ""))]
+	context_panel.hide()
+
+
+func _perform_terrain_dig(cell: Vector2i) -> void:
+	var success: bool = player.interact_with_terrain_cell(cell)
+	status_label.text = player.last_interaction_message if not player.last_interaction_message.is_empty() else ("Земля выкопана" if success else "Не удалось выкопать землю")
 	context_panel.hide()
 
 
