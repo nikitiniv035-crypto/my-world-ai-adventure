@@ -1367,3 +1367,13 @@
 - После physics_frame проверяются raycast в оба дна, сохранность соседних верхних ячеек, отсутствие внутренней стенки между двумя удалёнными ячейками и наличие двух внешних боковых стенок.
 - Новый маркер: SMOKE_TERRAIN_CROSS_CHUNK_PHYSICS_OK.
 - Коммит: 1d0860a1c68f4133275e454a1f6f00f1da688c9f. Ожидается GitHub Actions.
+
+
+## 2027-01-02 — Cross-chunk terrain physics: PASS
+
+- Godot validation run 361 / ID 53260370528 на commit 1d0860a1c68f4133275e454a1f6f00f1da688c9f завершился SUCCESS. Job log подтверждает SMOKE_TERRAIN_CROSS_CHUNK_PHYSICS_OK, SMOKE_TERRAIN_CONCAVE_PHYSICS_OK, SMOKE_TERRAIN_BUILD_BENCHMARK, SMOKE_TERRAIN_COLLISION_REBUILD_BENCHMARK и SMOKE_TEST_OK.
+- На общей границе X=16 одновременно обновлены два активных StaticBody3D. Удалённые ячейки (15,8)/(16,8): raycast в оба дна проходит; соседние нетронутые ячейки сохраняют верхние поверхности; внутренней стенки между смежными выемками нет; обе внешние боковые стенки присутствуют.
+- В том же CI sample медианный builder time для 9 чанков: intact 15,378 мкс; sparse 15,310 мкс; dense 15,354 мкс. Медианное время полного rebuild + назначение 9 collision shapes + physics_frame: 15,102 мкс.
+- Предыдущий run 355 дал 18,848 мкс для live replacement, поэтому результаты runner отличаются примерно на 20%. Это подчёркивает, что CI timing — ориентир/проверка отсутствия грубого регресса, а не стабильный performance benchmark. Нельзя переносить значения на Android.
+- Статус: геометрия, concave physics, live shape replacement и физика на границе чанков проверены автоматическими тестами. Runtime интеграция, world delta, добыча земли и Android runtime всё ещё не реализованы.
+- Следующий этап: аудит текущего world/chunk lifecycle, delta schema, gameplay transaction и player raycast interaction; подготовить план безопасной runtime интеграции с учётом обновления обоих соседних чанков и атомарности инвентаря/мира.
