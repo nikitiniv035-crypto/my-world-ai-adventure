@@ -1552,3 +1552,9 @@
 - Фактический dig на cell (15,8) обновил два загруженных чанка; raycast подтвердил дно Y=0, соседнюю поверхность Y=2 и боковую стенку на X=16. Получена дополнительная dirt ×1.
 - Временная диагностическая печать удалена в commit 37bb2445befb90fa5641661e8a03f34003e70679; проверочные assertions оставлены.
 - Ограничение: проверено в headless Linux/Godot 4.3; Android runtime/производительность не подтверждены.
+
+
+## 2027-01-02 — Cross-chunk dig test cleanup: PASS
+
+- Smoke-test cleanup commit 37bb2445befb90fa5641661e8a03f34003e70679 прошёл Godot validation run 427 / ID 53262989716 — SUCCESS. Удалены временные diagnostic prints, оставлены assertions cross-chunk dig и live collision replacement.
+- Основной код был проверен run 425 / ID 53262897756 — SUCCESS; run 427 подтвердил, что очистка теста не изменила результат.
