@@ -1323,8 +1323,8 @@ func _test_terrain_cell_mesh_builder() -> bool:
 	)
 	var edge_mesh := edge_chunk["mesh"] as ArrayMesh
 	var edge_vertices: PackedVector3Array = edge_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	if edge_vertices.size() != 24:
-		_fail("A removed cell across a chunk boundary did not create the exposed side wall.")
+	if edge_vertices.size() != 30:
+		_fail("A removed cell across a chunk boundary did not create the exposed side wall (expected 4 tops plus one wall).")
 		return false
 
 	print("SMOKE_TERRAIN_CELL_MESH_OK")
