@@ -2,7 +2,7 @@
 
 ## Текущий статус одноуровневого копания (02.01.2027)
 
-- 🟢 **Проверено автоматическими тестами (Godot 4.3 headless CI):** удаление одной верхней terrain cell до Y=0, видимая геометрия, ConcavePolygonShape3D collision, raycast, падение CharacterBody3D на дно, боковые стенки, cross-chunk update, outer world walls, UI action, dirt ×1, транзакция world delta + player state, reload, journal recovery, per-world isolation и отказ при полном инвентаре.
+- 🟢 **Проверено автоматическими тестами (Godot 4.3 headless CI):** удаление одной верхней terrain cell до Y=0, видимая геометрия, ConcavePolygonShape3D collision, raycast, падение CharacterBody3D на дно, боковые стенки, cross-chunk update, outer world walls, UI action, dirt ×1, транзакция world delta + player state, reload, journal recovery, per-world isolation, отказ при полном инвентаре и A* обход выемок/перенаправление цели из ямы.
 - 🟢 **Проверено автоматическими тестами:** нетронутые чанки остаются на HeightMapShape3D; изменённые и соседние граничные чанки используют ConcavePolygonShape3D.
 - 🟡 **Требует проверки:** производительность и память на Android, работа на Xiaomi 14T, физический stutter при копании в активной сцене.
 - 🟡 **Запланировано отдельно:** многослойная шахта/углубление ниже Y=0, добыча новых типов ресурсов, защита NPC/животных от попадания в выемки.
@@ -260,3 +260,6 @@ Godot validation run 425 / ID 53262897756 — SUCCESS. При копании cel
 ## Navigation after terrain removal — ожидает CI
 
 A* ранее использовал только _is_obstacle_cell и не знал о removed_terrain_cells. Добавлена отдельная _is_navigation_blocked_cell, учитывающая выемки, при этом правила размещения блоков не меняются. find_path и _nearest_walkable_cell используют новую проверку; цель внутри выемки перенаправляется к ближайшей walkable cell. После копания текущий маршрут игрока сбрасывается, чтобы не использовать устаревшие waypoint.
+
+
+Navigation smoke test прошёл Godot run 435 / ID 53263348656 — SUCCESS: A* обходит dug cell, не включает её в waypoint и перенаправляет цель внутри выемки на ближайшую walkable cell. Текущий маршрут игрока сбрасывается после копания.
