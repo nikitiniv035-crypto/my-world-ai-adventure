@@ -1608,4 +1608,13 @@
 - Job log подтверждает все terrain markers, SMOKE_TERRAIN_DIG_TRANSACTION_OK и SMOKE_TEST_OK.
 - Тест подтвердил: успешное копание запускает one-shot animation; arm pivot изменяется после выполнения physics callback; анимация завершается и возвращается к idle. Animation overlays idle/walk/run и применяется к dig/chop/collect/place.
 - Предыдущий FAIL run447 был только timing issue теста: physics_frame сигнал происходит до Node._physics_process; ожидание второго physics_frame устранило гонку. Production code не менялся для этого исправления.
-- Android ARM64 export run 140 / ID 53264085436 на момент записи ещё выполняется.
+- Android ARM64 export run 140 / ID 53264085436 завершился SUCCESS: Godot Android export, временная debug signing и upload APK/logs прошли. APK не устанавливался.
+
+
+## 2027-01-02 — Проверки документации и итоговый статус
+
+- Godot validation run 451 / ID 53264085502 — SUCCESS.
+- Android ARM64 export run 140 / ID 53264085436 — SUCCESS.
+- Документационные CI runs 452–455 — SUCCESS.
+- Текущий результат: одноуровневое копание до Y=0 и процедурная анимация действий проходят headless Godot CI; Android ARM64 export подтверждён. Физического запуска на Xiaomi 14T не было.
+- Следующая незакрытая задача по ROADMAP: исследовать и спроектировать выбрасывание предметов и постоянные world pickup objects. До реализации проверить transaction/persistence/chunk streaming/Android feasibility; не добавлять экономику или новые типы предметов без отдельного основания.
