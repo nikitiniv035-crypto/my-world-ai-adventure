@@ -1618,3 +1618,12 @@
 - Документационные CI runs 452–455 — SUCCESS.
 - Текущий результат: одноуровневое копание до Y=0 и процедурная анимация действий проходят headless Godot CI; Android ARM64 export подтверждён. Физического запуска на Xiaomi 14T не было.
 - Следующая незакрытая задача по ROADMAP: исследовать и спроектировать выбрасывание предметов и постоянные world pickup objects. До реализации проверить transaction/persistence/chunk streaming/Android feasibility; не добавлять экономику или новые типы предметов без отдельного основания.
+
+
+## 2027-01-02 — Исследование world pickups
+
+- Следующая незакрытая задача ROADMAP — выбрасывание предметов и расширенные pickup objects. До runtime реализации создана docs/WORLD_PICKUPS_SPEC.md.
+- Предлагаемый минимальный срез: существующие wood/stone/dirt, выброс одного предмета из выбранного слота, Area3D без физической блокировки, подбор через raycast/context menu, world delta + player state transaction, per-world persistence и chunk streaming. Баллистический бросок/RigidBody3D отложен, поскольку требует отдельного сохранения движущегося объекта и переноса между чанками.
+- В tests/smoke_test.gd добавлен изолированный прототип Area3D + CollisionShape3D в группе world_pickup; проверяется raycast с collide_with_areas=true, используемый player.gd. Marker: SMOKE_WORLD_PICKUP_AREA_RAYCAST_OK.
+- Коммит прототипа: fe801a20b31bc6702f48e647ae97960c3a268c2e; спецификация abdc040c666571c137d31b891089a94cb83524a7. Ожидается Godot CI.
+- До успешного прототипа runtime-код pickup system не подключать.
