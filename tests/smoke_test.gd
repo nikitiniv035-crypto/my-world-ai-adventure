@@ -1334,6 +1334,22 @@ func _test_terrain_cell_mesh_builder() -> bool:
 		_fail("Adjacent removed cells must not generate an internal wall; the pair is at the chunk edge, so only 5 exposed walls are expected.")
 		return false
 
+	var world_edge := TerrainCellMeshBuilder.build_chunk(
+		2, Vector2i(-128, -128),
+		PackedFloat32Array([2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]),
+		{}, null, Vector2i(-128, -128), Vector2i(128, 128)
+	)
+	var world_edge_mesh := world_edge["mesh"] as ArrayMesh
+	var world_edge_vertices: PackedVector3Array = world_edge_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var world_edge_faces: PackedVector3Array = (world_edge["collision"] as ConcavePolygonShape3D).get_faces()
+	if (
+		_count_triangles_with_all_x(world_edge_vertices, -128.0) != 4
+		or _count_triangles_with_all_z(world_edge_vertices, -128.0) != 4
+		or world_edge_faces.size() != world_edge_vertices.size()
+	):
+		_fail("Terrain mesh builder did not preserve the outer world boundary walls and matching collision.")
+		return false
+
 	var cross_chunk_removed := {"2,0": true}
 	var edge_chunk := TerrainCellMeshBuilder.build_chunk(
 		2, Vector2i.ZERO, PackedFloat32Array([2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]),
@@ -1635,3 +1651,27 @@ func _test_terrain_chunk_boundary_physics() -> bool:
 	await process_frame
 	print("SMOKE_TERRAIN_CROSS_CHUNK_PHYSICS_OK")
 	return true
+
+
+func _count_triangles_with_all_x(vertices: PackedVector3Array, target_x: float) -> int:
+	var count := 0
+	for index in range(0, vertices.size(), 3):
+		if (
+			is_equal_approx(vertices[index].x, target_x)
+			and is_equal_approx(vertices[index + 1].x, target_x)
+			and is_equal_approx(vertices[index + 2].x, target_x)
+		):
+			count += 1
+	return count
+
+
+func _count_triangles_with_all_z(vertices: PackedVector3Array, target_z: float) -> int:
+	var count := 0
+	for index in range(0, vertices.size(), 3):
+		if (
+			is_equal_approx(vertices[index].z, target_z)
+			and is_equal_approx(vertices[index + 1].z, target_z)
+			and is_equal_approx(vertices[index + 2].z, target_z)
+		):
+			count += 1
+	return count
