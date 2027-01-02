@@ -1406,3 +1406,13 @@
 - Причина: TerrainCellMeshBuilder строит геометрию в локальных координатах чанка (0..16), а тест ошибочно искал вершины на глобальной координате -128. Сам builder получает глобальные координаты ячейки отдельно и корректно определяет границы.
 - Исправлено ожидаемое положение стен в тесте: локальные x=0/z=0 при глобальном origin (-128,-128). Production builder не менялся.
 - Коммит исправления: 10a8155ecc1e10a879f21c88ae7f6075aefdc800. Повторный Godot CI обязателен.
+
+
+## 2027-01-02 — World boundary walls: Godot CI PASS
+
+- Исправленный тестовый commit 10a8155ecc1e10a879f21c88ae7f6075aefdc800 прошёл Godot validation run 379 / ID 53260940320 — SUCCESS.
+- Job log подтвердил SMOKE_TERRAIN_CELL_MESH_OK, SMOKE_TERRAIN_CONCAVE_PHYSICS_OK, SMOKE_TERRAIN_BUILD_BENCHMARK, SMOKE_TERRAIN_COLLISION_REBUILD_BENCHMARK, SMOKE_TERRAIN_CROSS_CHUNK_PHYSICS_OK и SMOKE_TEST_OK.
+- Проверены внешние стены на углу карты (-128,-128) и совпадение visual/collision геометрии. Предыдущий FAIL был только в тесте: он сравнивал локальные mesh vertices с глобальными координатами; production builder не требовал исправления.
+- Benchmark этого runner sample: builder median intact 14,146 мкс, sparse 14,262 мкс, dense 14,253 мкс; live replacement 14,246 мкс. Между CI runs видна заметная вариативность runner; эти цифры только диагностические.
+- Storage extension commits b5b4704/26f0500/cc717c0/dce102b0 прошли соответствующие Godot validation runs 367–370 SUCCESS; старые transaction snapshots без removed_terrain_cells принимаются, корректный Dictionary принимается, неверный тип отклоняется.
+- Следующий шаг: условно подключить TerrainCellMeshBuilder к create_chunk и targeted update текущих чанков, сохранив HeightMap путь для обычных чанков, деревья/placed blocks и world-boundary geometry. Затем добавить digging action и transaction.
