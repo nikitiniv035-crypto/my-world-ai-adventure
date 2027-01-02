@@ -1514,3 +1514,10 @@
 - Godot validation run 414 / ID 53262253458 завершился FAILURE после успешных mesh/physics/runtime chunk selection tests; actual boundary dig дошёл до проверки верхней поверхности соседнего чанка, где ожидаемая фиксированная высота Y=2.0 могла быть неверной для terrain noise/overrides.
 - Тест обновлён: ожидаемая высота теперь берётся из world._cell_height(16,8), а сообщение об ошибке выводит ожидаемую высоту, фактическую точку raycast и origin соседнего chunk. Production код пока не менялся.
 - Диагностический commit: 39ff0b709b32edb9e358e8f3e56301c0c1e27bab. Ожидается повторный CI; причина ещё не установлена.
+
+
+## 2027-01-02 — Boundary dig raycast diagnostic update
+
+- Diagnostic run 417 / ID 53262384488 повторно завершился FAILURE: boundary bottom raycast прошёл, но raycast на нетронутую ячейку соседнего чанка не нашёл hit. Ожидаемая высота вычислена динамически (2.0), следовательно это не ошибка фиксированного Y.
+- Тест теперь получает свежий PhysicsDirectSpaceState3D после physics_frame и проверяет, что назначенная соседнему chunk ConcavePolygonShape3D содержит faces и CollisionShape3D имеет offset zero. В случае ошибки лог выводит actual hit и chunk origin.
+- Коммит: f77e6f93ebdc72b8082c9a11b2b3227aa334739f. Ожидается CI.
