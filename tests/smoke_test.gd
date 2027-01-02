@@ -1922,9 +1922,12 @@ func _test_terrain_dig_transaction(world) -> bool:
 
 
 func _test_world_pickup_area_raycast(world) -> bool:
+	var chunk_parent := StaticBody3D.new()
+	chunk_parent.name = "PickupChunkParentPrototype"
+	chunk_parent.position = Vector3(40.0, 8.0, 40.0)
+	world.add_child(chunk_parent)
 	var pickup_area := Area3D.new()
 	pickup_area.name = "PickupAreaPrototype"
-	pickup_area.position = Vector3(40.0, 8.0, 40.0)
 	pickup_area.collision_layer = 1
 	pickup_area.collision_mask = 0
 	pickup_area.add_to_group("world_pickup")
@@ -1933,7 +1936,7 @@ func _test_world_pickup_area_raycast(world) -> bool:
 	sphere.radius = 0.45
 	pickup_shape.shape = sphere
 	pickup_area.add_child(pickup_shape)
-	world.add_child(pickup_area)
+	chunk_parent.add_child(pickup_area)
 	await physics_frame
 	await physics_frame
 
@@ -1944,10 +1947,10 @@ func _test_world_pickup_area_raycast(world) -> bool:
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var hit: Dictionary = space.intersect_ray(query)
 	if hit.is_empty() or hit.get("collider") != pickup_area or not pickup_area.is_in_group("world_pickup"):
-		_fail("Area3D pickup prototype was not detected by the player-compatible raycast.")
+		_fail("Chunk-child Area3D pickup prototype was not detected by the player-compatible raycast.")
 		return false
 
-	pickup_area.queue_free()
+	chunk_parent.queue_free()
 	await process_frame
 	print("SMOKE_WORLD_PICKUP_AREA_RAYCAST_OK")
 	return true
