@@ -1528,3 +1528,10 @@
 - Run 419 / ID 53262501448 повторил отсутствие raycast hit в соседнем чанке после targeted replacement, несмотря на непустой ConcavePolygonShape3D и offset zero. Обновление PhysicsDirectSpaceState не устранило проблему.
 - Добавлена диагностическая серия вертикальных raycast в нескольких X-позициях соседнего чанка, а также вывод global_position, disabled и face count collision node. Это позволит отличить ошибку обновления PhysicsServer от ошибки конкретной геометрической ячейки.
 - Коммит: 3eb90787a7c3c9802d22ba681695e6311075ba68. Ожидается CI.
+
+
+## 2027-01-02 — Проверка регистрации соседнего StaticBody3D
+
+- Run 421 / ID 53262623546 подтвердил, что в соседнем чанке после dig shape resource содержит 1,542 faces, offset zero, disabled=false, но вертикальные raycast по нескольким X внутри чанка не находят коллизию.
+- Добавлена проверка is_inside_tree для body/collision node, parent и shape owners. Цель — выяснить, не потерялась ли регистрация CollisionShape3D в PhysicsServer при замене HeightMap на ConcavePolygonShape3D одновременно в двух соседних StaticBody3D.
+- Коммит: c88639a13ed66459e90b0b5e9c1c9b68da4d7add. Ожидается CI.
