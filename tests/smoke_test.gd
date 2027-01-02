@@ -141,6 +141,8 @@ func _run_tests() -> void:
 		return
 	if not _test_terrain_mesh_build_cost():
 		return
+	if not await _test_terrain_collision_rebuild():
+		return
 
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
@@ -1473,4 +1475,77 @@ func _test_terrain_mesh_build_cost() -> bool:
 		int(timings["intact"]), int(timings["sparse"]), int(timings["dense"]),
 		int(vertex_totals["intact"]), int(vertex_totals["sparse"]), int(vertex_totals["dense"])
 	])
+	return true
+
+
+func _test_terrain_collision_rebuild() -> bool:
+	var heights := PackedFloat32Array()
+	for index in range(17 * 17):
+		heights.append(2.0)
+
+	var origins: Array[Vector2i] = []
+	for z in [-16, 0, 16]:
+		for x in [-16, 0, 16]:
+			origins.append(Vector2i(x, z))
+
+	var bodies: Array[StaticBody3D] = []
+	var collision_nodes: Array[CollisionShape3D] = []
+	var intact_shapes: Array[ConcavePolygonShape3D] = []
+	var removed_cells: Dictionary = {}
+	for origin in origins:
+		removed_cells["%d,%d" % [origin.x + 8, origin.y + 8]] = true
+		var intact := TerrainCellMeshBuilder.build_chunk(16, origin, heights, {})
+		if intact.is_empty():
+			_fail("Could not build intact collision for the replacement benchmark.")
+			return false
+		var body := StaticBody3D.new()
+		body.position = Vector3(origin.x, 0.0, origin.y)
+		var collision_node := CollisionShape3D.new()
+		collision_node.shape = intact["collision"]
+		body.add_child(collision_node)
+		root.add_child(body)
+		bodies.append(body)
+		collision_nodes.append(collision_node)
+		intact_shapes.append(intact["collision"])
+
+	await physics_frame
+	var space := root.get_world_3d().direct_space_state
+	var baseline_query := PhysicsRayQueryParameters3D.create(Vector3(8.5, 3.0, 8.5), Vector3(8.5, -1.0, 8.5))
+	var baseline_hit := space.intersect_ray(baseline_query)
+	if baseline_hit.is_empty() or absf(float(baseline_hit.position.y) - 2.0) > 0.02:
+		_fail("Initial intact collision shape did not expose the expected terrain top.")
+		return false
+
+	var samples: Array[int] = []
+	for repeat in range(5):
+		var started := Time.get_ticks_usec()
+		for index in range(origins.size()):
+			var dug := TerrainCellMeshBuilder.build_chunk(16, origins[index], heights, removed_cells)
+			if dug.is_empty():
+				_fail("Could not build replacement terrain collision shape.")
+				return false
+			collision_nodes[index].shape = dug["collision"]
+		await physics_frame
+		samples.append(Time.get_ticks_usec() - started)
+
+		var cavity_query := PhysicsRayQueryParameters3D.create(Vector3(8.5, 3.0, 8.5), Vector3(8.5, -1.0, 8.5))
+		var cavity_hit := space.intersect_ray(cavity_query)
+		if cavity_hit.is_empty() or absf(float(cavity_hit.position.y)) > 0.02:
+			_fail("Replacing a live collision shape did not expose the new cavity bottom.")
+			return false
+		var neighbor_query := PhysicsRayQueryParameters3D.create(Vector3(7.5, 3.0, 8.5), Vector3(7.5, -1.0, 8.5))
+		var neighbor_hit := space.intersect_ray(neighbor_query)
+		if neighbor_hit.is_empty() or absf(float(neighbor_hit.position.y) - 2.0) > 0.02:
+			_fail("Replacing a live collision shape altered an adjacent intact terrain cell.")
+			return false
+
+		for index in range(collision_nodes.size()):
+			collision_nodes[index].shape = intact_shapes[index]
+		await physics_frame
+
+	samples.sort()
+	print("SMOKE_TERRAIN_COLLISION_REBUILD_BENCHMARK: chunks=9 repeats=5 median_us=%d" % samples[2])
+	for body in bodies:
+		body.queue_free()
+	await process_frame
 	return true
