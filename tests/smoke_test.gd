@@ -1264,7 +1264,7 @@ func _run_tests() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_path))
 
 	print("SMOKE_STAGE_COMPLETE")
-	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; HeightMap collision; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic world delta recovery; profile round-trip; world registry; default world creation; runtime world switching with independent seeds; isolated per-world player state persistence and seed validation.")
+	print("SMOKE_TEST_OK: 3x3 streaming; seeded terrain; mixed HeightMap/concave terrain collision; digging transaction; tree/A* navigation; player movement; touch build controls; player hit-to-place/remove routing; atomic world delta recovery; profile round-trip; world registry; default world creation; runtime world switching with independent seeds; isolated per-world player state persistence and seed validation.")
 	quit(0)
 
 
@@ -1289,13 +1289,22 @@ func _check_chunk_contents(chunks: Node3D) -> bool:
 		if collision == null or collision.shape == null:
 			_fail("A terrain chunk has no collision shape.")
 			return false
-		if not collision.shape is HeightMapShape3D:
-			_fail("Terrain chunk must use a HeightMapShape3D collider.")
-			return false
-		var heightmap := collision.shape as HeightMapShape3D
-		if heightmap.map_width != 17 or heightmap.map_depth != 17 or heightmap.map_data.size() != 289:
-			_fail("Terrain heightmap dimensions or data size are invalid.")
-			return false
+		var world = chunks.get_parent()
+		var chunk_x := floori(chunk.position.x / 16.0)
+		var chunk_z := floori(chunk.position.z / 16.0)
+		var expects_concave := bool(world.call("_chunk_requires_terrain_cell_mesh", chunk_x, chunk_z))
+		if expects_concave:
+			if not collision.shape is ConcavePolygonShape3D or collision.position != Vector3.ZERO:
+				_fail("A modified terrain chunk must use an origin-aligned ConcavePolygonShape3D.")
+				return false
+		else:
+			if not collision.shape is HeightMapShape3D:
+				_fail("An intact terrain chunk must retain its HeightMapShape3D collider.")
+				return false
+			var heightmap := collision.shape as HeightMapShape3D
+			if heightmap.map_width != 17 or heightmap.map_depth != 17 or heightmap.map_data.size() != 289:
+				_fail("Terrain heightmap dimensions or data size are invalid.")
+				return false
 	return true
 
 
