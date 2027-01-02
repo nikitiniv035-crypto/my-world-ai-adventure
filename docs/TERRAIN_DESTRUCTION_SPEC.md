@@ -255,3 +255,8 @@ Godot validation run 409 / ID 53262091577 — SUCCESS. Transaction journal backu
 Godot validation run 425 / ID 53262897756 — SUCCESS. При копании cell (15,8) обновляются два загруженных чанка. Raycast подтверждает дно, соседнюю верхнюю поверхность и боковую стенку на границе X=16.
 
 Для надёжного обновления PhysicsServer в runtime теперь заменяется сам CollisionShape3D node (старый удаляется, новый добавляется с подготовленным ConcavePolygonShape3D); StaticBody3D, TerrainMesh node, деревья и placed blocks остаются. Простая замена только shape resource у второго активного соседнего тела в эксперименте не обновляла raycast collision, хотя resource содержал faces.
+
+
+## Navigation after terrain removal — ожидает CI
+
+A* ранее использовал только _is_obstacle_cell и не знал о removed_terrain_cells. Добавлена отдельная _is_navigation_blocked_cell, учитывающая выемки, при этом правила размещения блоков не меняются. find_path и _nearest_walkable_cell используют новую проверку; цель внутри выемки перенаправляется к ближайшей walkable cell. После копания текущий маршрут игрока сбрасывается, чтобы не использовать устаревшие waypoint.
