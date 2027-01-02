@@ -221,6 +221,11 @@ func _run_tests() -> void:
 	if chunks.get_child_count() != 9:
 		_fail("Expected 9 initial chunks, got %d." % chunks.get_child_count())
 		return
+	if not _test_world_modified_chunk_creation(main_scene):
+		return
+	if not main_scene._world_delta_snapshot().has("removed_terrain_cells"):
+		_fail("World delta snapshot does not contain removed_terrain_cells.")
+		return
 	if not _check_chunk_contents(chunks):
 		return
 
@@ -1675,3 +1680,35 @@ func _count_triangles_with_all_z(vertices: PackedVector3Array, target_z: float) 
 		):
 			count += 1
 	return count
+
+
+func _test_world_modified_chunk_creation(world: Node3D) -> bool:
+	var probe_parent := Node3D.new()
+	root.add_child(probe_parent)
+	world.removed_terrain_cells = {"15,8": true}
+
+	var modified_chunk := world._create_chunk(probe_parent, 0, 0)
+	var boundary_neighbor := world._create_chunk(probe_parent, 1, 0)
+	var untouched_chunk := world._create_chunk(probe_parent, 2, 0)
+	if modified_chunk == null or boundary_neighbor == null or untouched_chunk == null:
+		_fail("World runtime failed to create one of the terrain chunk variants.")
+		return false
+
+	var modified_shape := modified_chunk.get_node("CollisionShape3D").shape
+	var neighbor_shape := boundary_neighbor.get_node("CollisionShape3D").shape
+	var untouched_shape := untouched_chunk.get_node("CollisionShape3D").shape
+	if not modified_shape is ConcavePolygonShape3D or not neighbor_shape is ConcavePolygonShape3D:
+		_fail("A modified chunk or its boundary neighbor did not switch to concave terrain collision.")
+		return false
+	if not untouched_shape is HeightMapShape3D:
+		_fail("A chunk outside the excavation boundary unnecessarily left the HeightMap collision path.")
+		return false
+	if modified_chunk.get_node("CollisionShape3D").position != Vector3.ZERO or boundary_neighbor.get_node("CollisionShape3D").position != Vector3.ZERO:
+		_fail("Concave terrain collision shapes were not positioned at the chunk origin.")
+		return false
+
+	world.removed_terrain_cells.clear()
+	probe_parent.queue_free()
+	await process_frame
+	print("SMOKE_TERRAIN_RUNTIME_CHUNK_SELECTION_OK")
+	return true
