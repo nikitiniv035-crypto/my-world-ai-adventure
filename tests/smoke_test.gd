@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SaveManagerScript = preload("res://scripts/game_save_manager.gd")
+const TerrainCellMeshBuilder = preload("res://scripts/terrain_cell_mesh_builder.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_tests")
@@ -134,6 +135,8 @@ func _run_tests() -> void:
 		_fail("Journal backup recovery did not clean up the transaction files.")
 		return
 	print("SMOKE_GAMEPLAY_TRANSACTION_RECOVERY_OK")
+	if not _test_terrain_cell_mesh_builder():
+		return
 
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
@@ -1268,6 +1271,76 @@ func _check_chunk_contents(chunks: Node3D) -> bool:
 			_fail("Terrain heightmap dimensions or data size are invalid.")
 			return false
 	return true
+
+
+func _test_terrain_cell_mesh_builder() -> bool:
+	var heights := PackedFloat32Array()
+	for index in range(16):
+		heights.append(2.0)
+
+	var intact := TerrainCellMeshBuilder.build_chunk(3, Vector2i.ZERO, heights, {})
+	if intact.is_empty():
+		_fail("Terrain mesh prototype failed to build an intact chunk.")
+		return false
+	var intact_mesh := intact["mesh"] as ArrayMesh
+	var intact_vertices: PackedVector3Array = intact_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if intact_vertices.size() != 54:
+		_fail("Intact 3x3 terrain chunk should contain 18 top triangles.")
+		return false
+
+	var single_removed := {"1,1": true}
+	var dug := TerrainCellMeshBuilder.build_chunk(3, Vector2i.ZERO, heights, single_removed)
+	if dug.is_empty():
+		_fail("Terrain mesh prototype failed to build a chunk with one removed cell.")
+		return false
+	var dug_mesh := dug["mesh"] as ArrayMesh
+	var dug_vertices: PackedVector3Array = dug_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var dug_collision := dug["collision"] as ConcavePolygonShape3D
+	var dug_faces: PackedVector3Array = dug_collision.get_faces()
+	if dug_vertices.size() != 78 or dug_faces.size() != dug_vertices.size():
+		_fail("One removed cell must produce 8 tops, a bottom and 4 side walls in both mesh and collision.")
+		return false
+	if _count_triangles_with_all_y(dug_vertices, 2.0) != 16:
+		_fail("Removing one cell changed the top surface of a neighboring cell.")
+		return false
+	for index in range(dug_vertices.size()):
+		if dug_vertices[index].distance_to(dug_faces[index]) > 0.0001:
+			_fail("Terrain visual and collision triangle data are not identical.")
+			return false
+
+	var adjacent_removed := {"1,1": true, "2,1": true}
+	var adjacent := TerrainCellMeshBuilder.build_chunk(3, Vector2i.ZERO, heights, adjacent_removed)
+	var adjacent_mesh := adjacent["mesh"] as ArrayMesh
+	var adjacent_vertices: PackedVector3Array = adjacent_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if adjacent_vertices.size() != 90:
+		_fail("Adjacent removed cells must not generate an internal wall.")
+		return false
+
+	var cross_chunk_removed := {"2,0": true}
+	var edge_chunk := TerrainCellMeshBuilder.build_chunk(
+		2, Vector2i.ZERO, PackedFloat32Array([2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0]),
+		cross_chunk_removed
+	)
+	var edge_mesh := edge_chunk["mesh"] as ArrayMesh
+	var edge_vertices: PackedVector3Array = edge_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if edge_vertices.size() != 24:
+		_fail("A removed cell across a chunk boundary did not create the exposed side wall.")
+		return false
+
+	print("SMOKE_TERRAIN_CELL_MESH_OK")
+	return true
+
+
+func _count_triangles_with_all_y(vertices: PackedVector3Array, target_y: float) -> int:
+	var count := 0
+	for index in range(0, vertices.size(), 3):
+		if (
+			is_equal_approx(vertices[index].y, target_y)
+			and is_equal_approx(vertices[index + 1].y, target_y)
+			and is_equal_approx(vertices[index + 2].y, target_y)
+		):
+			count += 1
+	return count
 
 
 func _fail(message: String) -> void:
