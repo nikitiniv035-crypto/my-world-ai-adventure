@@ -1462,3 +1462,15 @@
 - Godot validation run 397 / ID 53261667424 на commit 4ac26063feeb83353c60f16c21b7f96f92fd1ac3 завершился FAILURE на import/parse: типы PhysicsDirectSpaceState3D и Dictionary не выводились из динамического вызова на world Variant.
 - Добавлены явные типы для space, bottom_hit и neighbor_hit.
 - Коммит исправления: a5cb5a4a8900d7fdc31647169debb528a6946a10. Повторный CI обязателен.
+
+
+## 2027-01-02 — Terrain dig transaction + UI: first full smoke PASS
+
+- Godot validation run 402 / ID 53261848117 на commit 648979585b00530738ad10a13c318bdec50610f3 завершился SUCCESS.
+- Job log подтверждает SMOKE_TERRAIN_DIG_TRANSACTION_OK и SMOKE_TEST_OK вместе со всеми mesh/physics/cross-chunk/runtime chunk markers.
+- Проверено: разрешённая клетка копается; клетки под зданием и сгенерированным деревом отклоняются; за копание добавляется dirt ×1; активный HeightMap collider заменяется на ConcavePolygonShape3D; raycast находит дно Y=0, соседняя ячейка сохраняет поверхность Y=2.
+- Проверено сохранение removed_terrain_cells в world delta и dirt в player state через gameplay transaction; повторная загрузка world delta восстанавливает выемку; действие «Копать» в ground context menu вызывает ту же операцию; при полном инвентаре копание не выполняется.
+- Регрессионный _check_chunk_contents обновлён: ожидает concave collision только для изменённых чанков/их граничных соседей, HeightMap для остальных.
+- Предыдущие ошибки: run 397 parse error из-за неуказанных типов в dynamic raycast; run 401 дошёл до dig test и прошёл его, но позже старый helper ошибочно требовал HeightMap для всех чанков. Исправлено явной типизацией и смешанной проверкой коллизий.
+- Коммиты: a5cb5a4a8900d7fdc31647169debb528a6946a10 (raycast types), 648979585b00530738ad10a13c318bdec50610f3 (mixed collider regression).
+- Остаются обязательными: transaction journal crash-recovery именно с removed_terrain_cells и per-world isolation; затем Android runtime/устройство не проверялись.
