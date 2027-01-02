@@ -1627,3 +1627,12 @@
 - В tests/smoke_test.gd добавлен изолированный прототип Area3D + CollisionShape3D в группе world_pickup; проверяется raycast с collide_with_areas=true, используемый player.gd. Marker: SMOKE_WORLD_PICKUP_AREA_RAYCAST_OK.
 - Коммит прототипа: fe801a20b31bc6702f48e647ae97960c3a268c2e; спецификация abdc040c666571c137d31b891089a94cb83524a7. Ожидается Godot CI.
 - До успешного прототипа runtime-код pickup system не подключать.
+
+
+## 2027-01-02 — Area3D pickup prototype: PASS
+
+- Godot validation run 460 / ID 53264565295 на commit fe801a20b31bc6702f48e647ae97960c3a268c2e завершился SUCCESS; job log подтвердил SMOKE_WORLD_PICKUP_AREA_RAYCAST_OK и SMOKE_TEST_OK.
+- Подтверждено: Area3D с CollisionShape3D, collision_layer=1, collision_mask=0 обнаруживается raycast при collide_with_areas=true и не требует физически блокировать игрока.
+- Android ARM64 export run 141 / ID 53264565321 — SUCCESS. Это только export pipeline; APK не устанавливался и Android runtime не тестировался.
+- Документационные runs 461–462 — SUCCESS.
+- Статус: Area3D/raycast feasibility 🟢; persistence, chunk streaming, transaction и UI ещё не реализованы. Следующий шаг — добавить обратно совместимое world-delta storage и chunk-spawn для dropped_items, затем транзакционные drop/pickup действия.
