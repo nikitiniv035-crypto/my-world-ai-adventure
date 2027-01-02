@@ -83,6 +83,7 @@ func activate_world(selected_world_id: String, selected_world_seed: int) -> bool
 	height_overrides.clear()
 	placed_blocks.clear()
 	removed_obstacles.clear()
+	removed_terrain_cells.clear()
 	removed_resources.clear()
 	npc_states.clear()
 	village_object_states.clear()
