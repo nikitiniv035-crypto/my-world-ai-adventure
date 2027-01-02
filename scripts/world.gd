@@ -820,6 +820,7 @@ func commit_terrain_dig(cell: Vector2i, inventory_snapshot: Dictionary) -> bool:
 		if geometry.is_empty():
 			return false
 		prepared_chunks[chunk_coords] = {
+			"chunk": chunk,
 			"mesh_node": terrain_mesh,
 			"collision_node": collision,
 			"mesh": geometry["mesh"],
@@ -834,14 +835,20 @@ func commit_terrain_dig(cell: Vector2i, inventory_snapshot: Dictionary) -> bool:
 	removed_terrain_cells = next_removed
 	for chunk_coords in prepared_chunks.keys():
 		var prepared: Dictionary = prepared_chunks[chunk_coords]
+		var chunk := prepared["chunk"] as StaticBody3D
 		var mesh_node := prepared["mesh_node"] as MeshInstance3D
-		var collision_node := prepared["collision_node"] as CollisionShape3D
-		if not is_instance_valid(mesh_node) or not is_instance_valid(collision_node):
+		var old_collision := prepared["collision_node"] as CollisionShape3D
+		if not is_instance_valid(chunk) or not is_instance_valid(mesh_node) or not is_instance_valid(old_collision):
 			push_error("TERRAIN_DIG_APPLY_FAILED: a prepared chunk node disappeared after commit.")
 			continue
 		mesh_node.mesh = prepared["mesh"] as ArrayMesh
-		collision_node.shape = prepared["collision"] as ConcavePolygonShape3D
-		collision_node.position = Vector3.ZERO
+		var replacement_collision := CollisionShape3D.new()
+		replacement_collision.name = "CollisionShape3D"
+		replacement_collision.shape = prepared["collision"] as ConcavePolygonShape3D
+		replacement_collision.position = Vector3.ZERO
+		chunk.remove_child(old_collision)
+		old_collision.queue_free()
+		chunk.add_child(replacement_collision)
 	return true
 
 
