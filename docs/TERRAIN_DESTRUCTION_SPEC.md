@@ -199,3 +199,16 @@ scripts/world.gd теперь выбирает collision/mesh path при соз
 Conditional runtime chunk generation проверена Godot validation run 389 / ID 53261310325 — SUCCESS. Smoke test подтвердил переключение на ConcavePolygonShape3D для изменённого чанка и соседнего чанка на границе, сохранение HeightMapShape3D для независимого чанка и корректный zero offset concave shape. Полный regression suite прошёл.
 
 Пока не реализованы live update существующих чанков, копание через UI, transaction reward, persistence round-trip выемки и per-world isolation test.
+
+
+## Dig action + gameplay transaction — ожидает CI
+
+Реализован runtime path:
+- Player raycast возвращает координату terrain cell и normal поверхности.
+- BuildUI показывает «Копать» только на верхней поверхности, если world.can_dig_terrain_cell разрешает действие.
+- Player проверяет возможность добавить dirt ×1 в candidate inventory.
+- World заранее строит новую геометрию всех затронутых загруженных чанков; затем фиксирует removed_terrain_cells + candidate player inventory через существующий gameplay transaction; после успеха заменяет mesh/collision на существующих chunk nodes.
+- При отказе транзакции runtime state не меняется. Trees/placed blocks не удаляются, поскольку меняются только TerrainMesh и CollisionShape3D.
+- Тесты должны подтвердить transaction, persistence/reload, UI action, full inventory rejection, live raycast и boundary chunk update.
+
+Статус: **Реализовано, ожидает проверки**. Дополнительно необходимы crash recovery test для terrain removal journal и per-world isolation.
