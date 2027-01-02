@@ -263,3 +263,6 @@ A* ранее использовал только _is_obstacle_cell и не зн
 
 
 Navigation smoke test прошёл Godot run 435 / ID 53263348656 — SUCCESS: A* обходит dug cell, не включает её в waypoint и перенаправляет цель внутри выемки на ближайшую walkable cell. Текущий маршрут игрока сбрасывается после копания.
+
+
+Android ARM64 debug APK export run 137 / ID 53263348708 — SUCCESS после добавления terrain digging и A* обхода выемок. Это только подтверждение export pipeline, не физический runtime или производительность на Xiaomi 14T. APK не устанавливался.
