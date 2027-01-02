@@ -1377,3 +1377,15 @@
 - Предыдущий run 355 дал 18,848 мкс для live replacement, поэтому результаты runner отличаются примерно на 20%. Это подчёркивает, что CI timing — ориентир/проверка отсутствия грубого регресса, а не стабильный performance benchmark. Нельзя переносить значения на Android.
 - Статус: геометрия, concave physics, live shape replacement и физика на границе чанков проверены автоматическими тестами. Runtime интеграция, world delta, добыча земли и Android runtime всё ещё не реализованы.
 - Следующий этап: аудит текущего world/chunk lifecycle, delta schema, gameplay transaction и player raycast interaction; подготовить план безопасной runtime интеграции с учётом обновления обоих соседних чанков и атомарности инвентаря/мира.
+
+
+## 2027-01-02 — Runtime integration audit and world-delta extension
+
+- Проведён аудит актуальных world.gd, player.gd, build_ui.gd, game_save_manager.gd и GAMEPLAY_TRANSACTION_SPEC.md на HEAD 224e5a654a123ec786666ce859d2effad62dfc97.
+- Подтверждено: текущий runtime создаёт terrain mesh через SurfaceTool и использует HeightMapShape3D со смещением центра чанка; target raycast возвращает для terrain только kind=ground и position; контекстное меню для земли пока предлагает только «Осмотреть землю». Player inventory transactions уже применяются через candidate inventory и commit_world_transaction.
+- World delta schema v1 содержит шесть секций. SaveManager валидирует обязательные секции через Dictionary defaults, поэтому добавление новой секции можно сделать обратно совместимым: отсутствующая секция трактуется как пустой Dictionary, существующая проверяется по типу. Не повышаем schema version и не переписываем старые файлы.
+- В world.gd добавлена runtime-переменная removed_terrain_cells; загрузка старых delta использует default {}; обычное сохранение и snapshot включают новую секцию. В game_save_manager.gd validator принимает optional removed_terrain_cells, сохраняя совместимость старых transaction journal.
+- В smoke_test.gd добавлены проверки принятия старого world delta без новой секции, принятия корректного removed_terrain_cells Dictionary и отклонения секции неправильного типа.
+- Коммиты: cc717c0af61ffd39f190141b8312d89e5296b2c4 (world snapshot), dce102b0b00aa56c86af6436e8871cd979318201 (compatibility tests); ранее b5b4704add1f18f0cdfcd7e354546e93a03915d4 и 26f0500652cbb56a09401a5b6d9eab41b899f6e7 добавили runtime storage/load и transaction validation.
+- Важные требования до интеграции: сохранять outer world-boundary walls при переходе чанка на concave mesh; пересобирать соседний чанк при dig на границе; не разрушать клетки под деревьями/постройками/placed blocks; создавать shape заранее, фиксировать world+inventory transaction, затем применять runtime state; не допускать повторного копания дна Y=0.
+- Статус storage extension: реализовано, ожидает Godot CI. Следующая задача — добавить boundary walls в builder и подключить conditional mesh/collision generation в _create_chunk без потери деревьев, placed blocks и HeightMap пути для нетронутых чанков.
