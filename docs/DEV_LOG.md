@@ -1455,3 +1455,10 @@
 - В smoke_test.gd добавлены проверки: запрет копания под зданием/деревом, транзакционная выдача земли, замена live collider, raycast дна и соседней поверхности, сохранение world delta/player inventory, reload world delta, запуск через UI context menu и отказ при полном инвентаре.
 - Коммиты: b2cca6c25b2fad712834b43996917958e3270864 (world transaction), bb5c7b1c2aa8f7a4bfd46b5d1a4c1fa5d17a054b (player action), 4ccf64c44dc07bd9be569323a7539f306f1e4485 (UI), 4ac26063feeb83353c60f16c21b7f96f92fd1ac3 (tests).
 - Статус: реализовано, ожидает Godot CI. Нужно отдельно проверить recovery transaction journal с removed_terrain_cells и per-world isolation после успешного первого smoke.
+
+
+## 2027-01-02 — Исправление типов в terrain dig smoke test
+
+- Godot validation run 397 / ID 53261667424 на commit 4ac26063feeb83353c60f16c21b7f96f92fd1ac3 завершился FAILURE на import/parse: типы PhysicsDirectSpaceState3D и Dictionary не выводились из динамического вызова на world Variant.
+- Добавлены явные типы для space, bottom_hit и neighbor_hit.
+- Коммит исправления: a5cb5a4a8900d7fdc31647169debb528a6946a10. Повторный CI обязателен.
