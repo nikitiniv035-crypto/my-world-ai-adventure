@@ -2,6 +2,7 @@ extends SceneTree
 
 const SaveManagerScript = preload("res://scripts/game_save_manager.gd")
 const TerrainCellMeshBuilder = preload("res://scripts/terrain_cell_mesh_builder.gd")
+const InventoryScript = preload("res://scripts/inventory_state.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_tests")
@@ -222,6 +223,8 @@ func _run_tests() -> void:
 		_fail("Expected 9 initial chunks, got %d." % chunks.get_child_count())
 		return
 	if not await _test_world_modified_chunk_creation(main_scene):
+		return
+	if not await _test_terrain_dig_transaction(main_scene):
 		return
 	if not main_scene._world_delta_snapshot().has("removed_terrain_cells"):
 		_fail("World delta snapshot does not contain removed_terrain_cells.")
@@ -1711,4 +1714,103 @@ func _test_world_modified_chunk_creation(world) -> bool:
 	probe_parent.queue_free()
 	await process_frame
 	print("SMOKE_TERRAIN_RUNTIME_CHUNK_SELECTION_OK")
+	return true
+
+
+func _test_terrain_dig_transaction(world) -> bool:
+	var player = world.get_node("Player")
+	var build_ui = world.get_node("BuildUI")
+	var first_cell := Vector2i(2, 2)
+	if not world.can_dig_terrain_cell(first_cell):
+		_fail("An unoccupied terrain cell near the village was incorrectly rejected for digging.")
+		return false
+	if world.can_dig_terrain_cell(Vector2i(-11, -11)) or world.can_dig_terrain_cell(Vector2i(4, 0)):
+		_fail("Terrain digging was allowed under a village building or generated tree.")
+		return false
+
+	if not player.interact_with_terrain_cell(first_cell):
+		_fail("Player terrain digging interaction did not commit the first cell.")
+		return false
+	if not world.removed_terrain_cells.has("2,2") or world.can_dig_terrain_cell(first_cell):
+		_fail("Terrain dig state was not applied or the removed cell remained diggable.")
+		return false
+	if player.inventory_state.count_item("dirt") != 1:
+		_fail("Terrain digging did not award exactly one dirt item.")
+		return false
+
+	var center_chunk := world.loaded_chunks.get(Vector2i.ZERO) as StaticBody3D
+	if center_chunk == null:
+		_fail("The terrain chunk containing the dug cell is not loaded.")
+		return false
+	var center_collision := center_chunk.get_node("CollisionShape3D") as CollisionShape3D
+	if center_collision == null or not center_collision.shape is ConcavePolygonShape3D:
+		_fail("Digging did not replace the live chunk HeightMap collision with concave cell collision.")
+		return false
+	await physics_frame
+	var space := world.get_world_3d().direct_space_state
+	var bottom_query := PhysicsRayQueryParameters3D.create(Vector3(2.5, 4.0, 2.5), Vector3(2.5, -1.0, 2.5))
+	bottom_query.exclude = [player.get_rid()]
+	var bottom_hit := space.intersect_ray(bottom_query)
+	if bottom_hit.is_empty() or absf(float(bottom_hit.position.y)) > 0.02:
+		_fail("Live terrain dig did not expose a raycastable bottom at Y=0.")
+		return false
+	var neighbor_query := PhysicsRayQueryParameters3D.create(Vector3(1.5, 4.0, 2.5), Vector3(1.5, -1.0, 2.5))
+	neighbor_query.exclude = [player.get_rid()]
+	var neighbor_hit := space.intersect_ray(neighbor_query)
+	if neighbor_hit.is_empty() or absf(float(neighbor_hit.position.y) - 2.0) > 0.02:
+		_fail("Live terrain dig altered the adjacent intact cell.")
+		return false
+
+	var delta_file := FileAccess.open(world.call("_world_delta_path"), FileAccess.READ)
+	var delta_data: Variant = JSON.parse_string(delta_file.get_as_text()) if delta_file != null else null
+	if delta_file != null:
+		delta_file.close()
+	if not delta_data is Dictionary or not delta_data.get("removed_terrain_cells", {}).has("2,2"):
+		_fail("Terrain dig was not persisted in the world delta.")
+		return false
+	var saved_player_state: Dictionary = SaveManagerScript.load_world_state(String(world.world_id), int(world.world_seed))
+	var saved_inventory: Variant = saved_player_state.get("inventory", null)
+	var restored_inventory = InventoryScript.new()
+	if not saved_inventory is Dictionary or not restored_inventory.load_dict(saved_inventory) or restored_inventory.count_item("dirt") != 1:
+		_fail("Terrain dig did not atomically persist the dirt reward in player state.")
+		return false
+
+	world.removed_terrain_cells.clear()
+	if not world._load_world_delta() or not world.removed_terrain_cells.has("2,2"):
+		_fail("Terrain dig removal did not survive reloading the world delta.")
+		return false
+
+	var ui_cell := Vector2i(3, 3)
+	build_ui._show_context_menu({
+		"kind": "ground",
+		"terrain_cell": ui_cell,
+		"normal": Vector3.UP
+	}, Vector2(200.0, 200.0))
+	var dig_button: Button
+	for child in build_ui.context_content.get_children():
+		if child is Button and child.text == "Копать":
+			dig_button = child
+			break
+	if dig_button == null:
+		_fail("Ground context menu did not offer the Копать action for a valid surface cell.")
+		return false
+	dig_button.emit_signal("pressed")
+	await process_frame
+	if not world.removed_terrain_cells.has("3,3") or player.inventory_state.count_item("dirt") != 2:
+		_fail("The ground context menu did not execute the terrain dig action and award dirt.")
+		return false
+
+	var original_inventory = player.inventory_state
+	var full_inventory = InventoryScript.new(1, {"dirt": 1})
+	if full_inventory.add_item("dirt", 1) != 0:
+		_fail("Could not prepare the full-inventory terrain dig test.")
+		return false
+	player.inventory_state = full_inventory
+	var blocked_cell := Vector2i(4, 4)
+	if player.interact_with_terrain_cell(blocked_cell) or world.removed_terrain_cells.has("4,4"):
+		_fail("Terrain digging succeeded despite a full inventory.")
+		return false
+	player.inventory_state = original_inventory
+
+	print("SMOKE_TERRAIN_DIG_TRANSACTION_OK")
 	return true
