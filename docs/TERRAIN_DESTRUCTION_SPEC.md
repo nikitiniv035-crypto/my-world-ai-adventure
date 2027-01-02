@@ -144,3 +144,16 @@ Godot validation run 355 / ID 53260215779 — SUCCESS. Созданы девят
 - наличие внешних боковых стенок по обе стороны.
 
 До успешного Godot CI корректность cross-chunk physics не подтверждена.
+
+
+## Cross-chunk physics — PASS
+
+Godot validation run 361 / ID 53260370528 — SUCCESS. На границе X=16 обновлены две активные соседние chunk collision shapes с удалением соседних ячеек (15,8) и (16,8). Проверено:
+- оба raycast в дно выемок попадают на Y=0;
+- нетронутые соседние поверхности остаются на Y=2;
+- внутренней стены между удалёнными ячейками нет;
+- внешние боковые стенки с обеих сторон присутствуют.
+
+В том же runner sample: builder median 15.378 мс (9 чанков, intact), 15.310 мс (sparse), 15.354 мс (dense); live replacement median 15.102 мс. Другой runner sample ранее дал 18.848 мс для live replacement (~20% расхождения), поэтому эти значения нельзя считать стабильным performance target. Они не относятся к Android.
+
+**Итог технического spike:** геометрия, базовая физика, обновление активных коллайдеров и cross-chunk collision подтверждены автоматическими Godot 4.3 tests. Следующий этап — аудит runtime lifecycle/persistence/transaction/raycast и план интеграции. Не считать копание реализованным: runtime world.gd ещё использует HeightMapShape3D.
