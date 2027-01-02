@@ -185,3 +185,12 @@ Godot validation run 361 / ID 53260370528 — SUCCESS. На границе X=16 
 
 
 Проверка внешних стен прошла Godot validation run 379 / ID 53260940320 — SUCCESS. Smoke suite также повторно подтвердил mesh, concave physics, live shape replacement, cross-chunk physics и полный gameplay regression suite.
+
+
+## Conditional runtime chunk generation — ожидает CI
+
+scripts/world.gd теперь выбирает collision/mesh path при создании чанка:
+- без removed cell в чанке и одноклеточной граничной полосе — прежний SurfaceTool + HeightMapShape3D;
+- при наличии удалённой ячейки или соседней ячейки через границу — TerrainCellMeshBuilder + ConcavePolygonShape3D.
+
+Для concave path collision shape располагается в начале чанка (Vector3.ZERO); для HeightMap сохраняется прежний center offset. Передаются глобальные removed_terrain_cells и границы мира. Деревья и placed blocks создаются прежними циклами. Добавлен тест выбора двух concave чанков вокруг boundary excavation и сохранения HeightMap для удалённого чанка.
