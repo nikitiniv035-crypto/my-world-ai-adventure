@@ -1558,3 +1558,13 @@
 
 - Smoke-test cleanup commit 37bb2445befb90fa5641661e8a03f34003e70679 прошёл Godot validation run 427 / ID 53262989716 — SUCCESS. Удалены временные diagnostic prints, оставлены assertions cross-chunk dig и live collision replacement.
 - Основной код был проверен run 425 / ID 53262897756 — SUCCESS; run 427 подтвердил, что очистка теста не изменила результат.
+
+
+## 2027-01-02 — Navigation integration for dug terrain cells (CI ожидается)
+
+- Аудит показал, что A* использует _is_obstacle_cell; removed_terrain_cells ранее не учитывались, поэтому NPC/player path planning мог прокладывать путь через выемку.
+- Добавлена отдельная _is_navigation_blocked_cell: объединяет обычные obstacle cells и removed terrain cells, не меняя правила can_place_block (строительный блок по-прежнему может использоваться для заполнения ямы).
+- find_path и _nearest_walkable_cell переведены на navigation blocker. Если пользователь указывает цель внутри выемки, конечный waypoint теперь перенаправляется в центр ближайшей walkable cell, а не остаётся внутри ямы.
+- После успешного dig player.reset_navigation() отменяет ранее рассчитанный маршрут, чтобы персонаж не продолжал идти по устаревшему пути.
+- Добавлены smoke tests: A* находит обход выемки, маршрут не содержит dug cell, цель внутри ямы перенаправляется на соседнюю клетку.
+- Коммиты: 007fb16ccb8b2644d3e1a8ae94ed949ebceed7fd (navigation implementation), b29e674fb3292b850847d9296613faf0ffc4d567 (tests). Ожидается CI.
