@@ -157,3 +157,23 @@ Godot validation run 361 / ID 53260370528 — SUCCESS. На границе X=16 
 В том же runner sample: builder median 15.378 мс (9 чанков, intact), 15.310 мс (sparse), 15.354 мс (dense); live replacement median 15.102 мс. Другой runner sample ранее дал 18.848 мс для live replacement (~20% расхождения), поэтому эти значения нельзя считать стабильным performance target. Они не относятся к Android.
 
 **Итог технического spike:** геометрия, базовая физика, обновление активных коллайдеров и cross-chunk collision подтверждены автоматическими Godot 4.3 tests. Следующий этап — аудит runtime lifecycle/persistence/transaction/raycast и план интеграции. Не считать копание реализованным: runtime world.gd ещё использует HeightMapShape3D.
+
+
+## Runtime integration audit
+
+Аудит текущей реализации выявил:
+- world.gd строит terrain через SurfaceTool и использует HeightMapShape3D с CollisionShape3D offset в центр чанка; mesh builder использует локальные координаты от (0,0) и collision offset zero.
+- В world delta schema v1 шесть секций. Новая секция removed_terrain_cells добавлена как optional Dictionary с default {} для старых сохранений и старых transaction journal. Версия schema не повышается; SaveManager валидирует новую секцию, если она присутствует.
+- Player raycast пока возвращает для terrain только kind=ground/position; BuildUI ground context пока предлагает только осмотр. Требуется передавать cell + normal и добавить действие «Копать».
+- Gameplay transaction уже позволяет зафиксировать полный candidate world delta вместе с candidate player state. Для копания reward предполагается dirt ×1; инвентарь сначала проверяется на возможность добавления, затем world+inventory сохраняются одним transaction.
+- При runtime интеграции нужно сохранять world-edge walls, менять только terrain mesh/collider у существующего chunk StaticBody3D, не удаляя дочерние деревья/placed blocks, и перестраивать соседний чанк при dig на границе. Чанки без выемок должны продолжать использовать HeightMapShape3D.
+- Текущий BOTTOM_Y=0 — только одноуровневая выемка, не многослойная шахта. Повторно копать дно нельзя. Нельзя копать клетки, занятые деревом, постройкой или placed block.
+
+## Следующий интеграционный этап
+
+1. Добавить в TerrainCellMeshBuilder внешние стены только на границах мира.
+2. Подключить builder к _create_chunk условно: HeightMap для обычного чанка; mesh + ConcavePolygonShape3D, если в чанке или в соседней граничной полосе есть removed cell.
+3. Реализовать targeted update TerrainMesh.mesh и CollisionShape3D.shape у существующего StaticBody3D, не удаляя остальные дочерние объекты.
+4. Реализовать commit_terrain_dig через gameplay transaction; сначала проверить возможность добавить dirt ×1, затем записать candidate world delta + player state и только после успеха применить runtime removal.
+5. Добавить terrain cell + surface normal в player raycast и кнопку «Копать» в контекстное меню для допустимой нетронутой ячейки.
+6. Добавить smoke tests: old save compatibility, dig transaction/recovery, reload persistence, per-world isolation, boundary rebuild и регрессии tree/block/UI.
