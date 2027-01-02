@@ -194,3 +194,8 @@ scripts/world.gd теперь выбирает collision/mesh path при соз
 - при наличии удалённой ячейки или соседней ячейки через границу — TerrainCellMeshBuilder + ConcavePolygonShape3D.
 
 Для concave path collision shape располагается в начале чанка (Vector3.ZERO); для HeightMap сохраняется прежний center offset. Передаются глобальные removed_terrain_cells и границы мира. Деревья и placed blocks создаются прежними циклами. Добавлен тест выбора двух concave чанков вокруг boundary excavation и сохранения HeightMap для удалённого чанка.
+
+
+Conditional runtime chunk generation проверена Godot validation run 389 / ID 53261310325 — SUCCESS. Smoke test подтвердил переключение на ConcavePolygonShape3D для изменённого чанка и соседнего чанка на границе, сохранение HeightMapShape3D для независимого чанка и корректный zero offset concave shape. Полный regression suite прошёл.
+
+Пока не реализованы live update существующих чанков, копание через UI, transaction reward, persistence round-trip выемки и per-world isolation test.
