@@ -55,6 +55,10 @@ static func build_chunk(
 			if _is_removed(removed_cells, world_cell + Vector2i(-1, 0)):
 				_add_quad(surface, collision_faces,
 					b, a, Vector3(x, BOTTOM_Y, z), Vector3(x, BOTTOM_Y, z + 1), DIRT_COLOR)
+			_add_world_boundary_walls(
+				surface, collision_faces, x, z, world_cell,
+				h00, h01, h11, h10, world_min_cell, world_max_cell_exclusive
+			)
 
 	var mesh := surface.commit()
 	if mesh == null or mesh.get_surface_count() == 0:
