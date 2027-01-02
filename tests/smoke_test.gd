@@ -1751,8 +1751,12 @@ func _test_terrain_dig_transaction(world) -> bool:
 		_fail("Terrain digging was allowed under a village building or generated tree.")
 		return false
 
+	var arm_rotation_before: float = player._right_arm_pivot.rotation.x
 	if not player.interact_with_terrain_cell(first_cell):
 		_fail("Player terrain digging interaction did not commit the first cell.")
+		return false
+	if not player._interaction_animation_active:
+		_fail("Successful digging did not start the interaction animation.")
 		return false
 	if not world.removed_terrain_cells.has("2,2") or world.can_dig_terrain_cell(first_cell):
 		_fail("Terrain dig state was not applied or the removed cell remained diggable.")
@@ -1793,6 +1797,14 @@ func _test_terrain_dig_transaction(world) -> bool:
 		_fail("Digging did not replace the live chunk HeightMap collision with concave cell collision.")
 		return false
 	await physics_frame
+	if is_equal_approx(float(player._right_arm_pivot.rotation.x), arm_rotation_before):
+		_fail("Dig interaction animation did not move the player's arm.")
+		return false
+	for _frame in range(25):
+		await physics_frame
+	if player._interaction_animation_active:
+		_fail("Dig interaction animation did not return to its idle state.")
+		return false
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var bottom_query := PhysicsRayQueryParameters3D.create(Vector3(2.5, 4.0, 2.5), Vector3(2.5, -1.0, 2.5))
 	bottom_query.exclude = [player.get_rid()]
