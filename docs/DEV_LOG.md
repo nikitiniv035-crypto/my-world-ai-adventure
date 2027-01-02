@@ -1349,3 +1349,13 @@
 - После подтверждения генерации mesh/collision добавлен следующий изолированный эксперимент в tests/smoke_test.gd: создаются девять активных StaticBody3D (окно 3×3 чанка 16×16), затем пять раз заменяются их CollisionShape3D.shape на заново построенные ConcavePolygonShape3D; после каждого physics_frame проверяются raycast в новое дно выемки и в соседнюю нетронутую ячейку.
 - Эксперимент также измеряет медианное время построения и назначения девяти новых shape до следующего physics_frame. Это более близкая оценка runtime update, чем предыдущий builder-only benchmark, но она всё ещё не измеряет rendering, память и Android.
 - Коммит: 5e4e9c4744532e6bd0d0763ebb1671a72ee1c5e7. Статус: реализовано, ожидает Godot CI.
+
+
+## 2027-01-02 — Live collision replacement: Godot physics CI PASS
+
+- Godot validation run 355 / ID 53260215779 на commit 5e4e9c4744532e6bd0d0763ebb1671a72ee1c5e7 завершился SUCCESS. Job log подтверждает SMOKE_TERRAIN_CELL_MESH_OK, SMOKE_TERRAIN_CONCAVE_PHYSICS_OK, SMOKE_TERRAIN_BUILD_BENCHMARK, SMOKE_TERRAIN_COLLISION_REBUILD_BENCHMARK и SMOKE_TEST_OK.
+- Тест создал девять активных StaticBody3D, представляющих 3×3 чанка 16×16, пять раз заменил все девять CollisionShape3D.shape, дождался physics_frame и проверил raycast: новая выемка действительно имеет дно Y=0, соседняя нетронутая ячейка сохраняет верх Y=2.
+- Медианное время цикла «перестроить девять chunk mesh/collision + назначить новые shapes + дождаться следующего physics_frame»: 18,848 мкс на Linux CI.
+- Это подтверждает, что Godot 4.3 принимает замену shape у активных StaticBody3D и после следующего physics_frame запросы видят новую геометрию. Это не доказывает отсутствие промежутка в каждом возможном игровом кадре, отсутствие stutter, производительность на Android или приемлемый пик памяти.
+- Android debug export run 107 / ID 53260215730 на момент записи ещё выполняется.
+- Следующий этап перед runtime интеграцией: исследовать корректность/стоимость обновления соседних чанков при разрушении на границе и продумать атомарное применение world delta + inventory transaction вместе с заменой геометрии, чтобы сбой сохранения не оставлял runtime мир в промежуточном состоянии.
