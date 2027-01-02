@@ -1312,8 +1312,8 @@ func _test_terrain_cell_mesh_builder() -> bool:
 	var adjacent := TerrainCellMeshBuilder.build_chunk(3, Vector2i.ZERO, heights, adjacent_removed)
 	var adjacent_mesh := adjacent["mesh"] as ArrayMesh
 	var adjacent_vertices: PackedVector3Array = adjacent_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	if adjacent_vertices.size() != 90:
-		_fail("Adjacent removed cells must not generate an internal wall.")
+	if adjacent_vertices.size() != 84:
+		_fail("Adjacent removed cells must not generate an internal wall; the pair is at the chunk edge, so only 5 exposed walls are expected.")
 		return false
 
 	var cross_chunk_removed := {"2,0": true}
