@@ -182,3 +182,6 @@ Godot validation run 361 / ID 53260370528 — SUCCESS. На границе X=16 
 ## World boundary walls — добавлены в builder, ожидают CI
 
 Исходный runtime world.gd создаёт внешние вертикальные стены по четырём границам карты. Чтобы при переходе edge chunk на ConcavePolygonShape3D эти стены не пропадали, TerrainCellMeshBuilder теперь принимает world_min_cell/world_max_cell_exclusive и добавляет соответствующие стены как в visual mesh, так и в collision faces. Проверка охватывает угол карты (-128,-128), включая стену при нетронутых ячейках и совпадение mesh/collision.
+
+
+Проверка внешних стен прошла Godot validation run 379 / ID 53260940320 — SUCCESS. Smoke suite также повторно подтвердил mesh, concave physics, live shape replacement, cross-chunk physics и полный gameplay regression suite.
