@@ -227,3 +227,8 @@ Godot validation run 402 / ID 53261848117 — SUCCESS. Smoke test подтвер
 - отказ при полном инвентаре.
 
 Остаются crash-recovery test для terrain-specific transaction journal и per-world isolation. Android runtime не проверялся.
+
+
+Дополнены обязательные проверки:
+- transaction journal backup recovery должен восстановить removed_terrain_cells вместе с world delta;
+- при переключении из мира с двумя выемками в другой мир removed_terrain_cells должен быть пустым, а при возврате должны восстановиться исходные выемки.
