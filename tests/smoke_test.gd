@@ -1682,7 +1682,7 @@ func _count_triangles_with_all_z(vertices: PackedVector3Array, target_z: float) 
 	return count
 
 
-func _test_world_modified_chunk_creation(world: Node3D) -> bool:
+func _test_world_modified_chunk_creation(world) -> bool:
 	var probe_parent := Node3D.new()
 	root.add_child(probe_parent)
 	world.removed_terrain_cells = {"15,8": true}
