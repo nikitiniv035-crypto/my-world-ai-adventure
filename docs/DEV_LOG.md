@@ -1535,3 +1535,10 @@
 - Run 421 / ID 53262623546 подтвердил, что в соседнем чанке после dig shape resource содержит 1,542 faces, offset zero, disabled=false, но вертикальные raycast по нескольким X внутри чанка не находят коллизию.
 - Добавлена проверка is_inside_tree для body/collision node, parent и shape owners. Цель — выяснить, не потерялась ли регистрация CollisionShape3D в PhysicsServer при замене HeightMap на ConcavePolygonShape3D одновременно в двух соседних StaticBody3D.
 - Коммит: c88639a13ed66459e90b0b5e9c1c9b68da4d7add. Ожидается CI.
+
+
+## 2027-01-02 — Live chunk collision node re-registration
+
+- Повторные тесты подтвердили, что после dig в соседнем активном StaticBody3D CollisionShape3D.shape содержит корректные faces, node находится в SceneTree, но PhysicsServer не обнаруживает коллизию этого второго body после простой замены shape resource.
+- Изменён способ применения подготовленной геометрии: вместо изменения shape у существующего CollisionShape3D теперь в том же синхронном вызове старый CollisionShape3D удаляется из StaticBody3D, создаётся новый CollisionShape3D с подготовленным ConcavePolygonShape3D и добавляется в тот же body. TerrainMesh и прочие дочерние объекты сохраняются.
+- Это гипотеза исправления регистрации в PhysicsServer; пока не подтверждена CI. Коммит: e0d45a0152f34eaa8ddfeef053c90574f910834a.
