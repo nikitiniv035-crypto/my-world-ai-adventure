@@ -1521,3 +1521,10 @@
 - Diagnostic run 417 / ID 53262384488 повторно завершился FAILURE: boundary bottom raycast прошёл, но raycast на нетронутую ячейку соседнего чанка не нашёл hit. Ожидаемая высота вычислена динамически (2.0), следовательно это не ошибка фиксированного Y.
 - Тест теперь получает свежий PhysicsDirectSpaceState3D после physics_frame и проверяет, что назначенная соседнему chunk ConcavePolygonShape3D содержит faces и CollisionShape3D имеет offset zero. В случае ошибки лог выводит actual hit и chunk origin.
 - Коммит: f77e6f93ebdc72b8082c9a11b2b3227aa334739f. Ожидается CI.
+
+
+## 2027-01-02 — Дополнительная диагностика соседнего runtime collider
+
+- Run 419 / ID 53262501448 повторил отсутствие raycast hit в соседнем чанке после targeted replacement, несмотря на непустой ConcavePolygonShape3D и offset zero. Обновление PhysicsDirectSpaceState не устранило проблему.
+- Добавлена диагностическая серия вертикальных raycast в нескольких X-позициях соседнего чанка, а также вывод global_position, disabled и face count collision node. Это позволит отличить ошибку обновления PhysicsServer от ошибки конкретной геометрической ячейки.
+- Коммит: 3eb90787a7c3c9802d22ba681695e6311075ba68. Ожидается CI.
