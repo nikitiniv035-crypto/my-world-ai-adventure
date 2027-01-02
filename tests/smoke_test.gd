@@ -1845,8 +1845,13 @@ func _test_terrain_dig_transaction(world) -> bool:
 	var boundary_neighbor_query := PhysicsRayQueryParameters3D.create(Vector3(16.5, 4.0, 8.5), Vector3(16.5, -1.0, 8.5))
 	boundary_neighbor_query.exclude = [player.get_rid()]
 	var boundary_neighbor_hit: Dictionary = space.intersect_ray(boundary_neighbor_query)
-	if boundary_neighbor_hit.is_empty() or absf(float(boundary_neighbor_hit.position.y) - 2.0) > 0.02:
-		_fail("Boundary dig altered the adjacent intact cell in the neighboring chunk.")
+	var expected_boundary_height: float = world._cell_height(Vector2i(16, 8))
+	if boundary_neighbor_hit.is_empty() or absf(float(boundary_neighbor_hit.position.y) - expected_boundary_height) > 0.02:
+		_fail("Boundary dig altered the adjacent intact cell in the neighboring chunk (expected=%f hit=%s chunk_origin=%s)." % [
+			expected_boundary_height,
+			str(boundary_neighbor_hit.get("position", "<no hit>")),
+			str(right_chunk.position)
+		])
 		return false
 	var boundary_wall_query := PhysicsRayQueryParameters3D.create(Vector3(15.5, 1.0, 8.5), Vector3(16.5, 1.0, 8.5))
 	var boundary_wall_hit: Dictionary = space.intersect_ray(boundary_wall_query)
