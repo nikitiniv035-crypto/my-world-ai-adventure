@@ -237,3 +237,6 @@ Godot validation run 402 / ID 53261848117 — SUCCESS. Smoke test подтвер
 ## Transaction recovery + per-world isolation — PASS
 
 Godot validation run 409 / ID 53262091577 — SUCCESS. Transaction journal backup recovery восстановил removed_terrain_cells вместе с world delta; legacy journal без этой секции остаётся совместимым. При переключении в другой мир terrain removal state не протекает, при возврате выемки восстанавливаются.
+
+
+Добавлен end-to-end test копания на границе чанков: удаляется cell (15,8) в chunk (0,0), одновременно обновляется соседний chunk (1,0); raycast проверяет дно, сохранность соседней поверхности и новую боковую стенку на X=16. Ожидает CI.
