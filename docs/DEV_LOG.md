@@ -1275,3 +1275,14 @@
 - Android ARM64 export run 101 / ID 53258725808 на commit `e20f4848ea59613868dc0bf0ed0adf999b897cc6` на момент записи ещё выполняется; это отдельная проверка экспорта, не физический runtime test.
 - Статус прототипа: геометрия и совпадение данных collision/mesh подтверждены smoke test в Godot CI. Не подтверждены физическое поведение CharacterBody3D на concave collision, производительность на Android, runtime-интеграция, сохранение удалённых ячеек, транзакционная добыча земли и UI.
 - Следующий шаг: physics smoke test для StaticBody3D + ConcavePolygonShape3D (стояние на нетронутой поверхности, падение/приземление в выемке, raycast в дно и боковую стенку). Только после этого принимать решение об интеграции в runtime.
+
+
+## 2027-01-02 — Concave terrain collision physics smoke test (CI ожидается)
+
+- Перед изменениями повторно проверены рабочая ветка feature/block-interaction-ui, HEAD 045597543fc88dd647a6a8ad794611909a4712c3, последние коммиты и документация проекта. Android export run 101 / ID 53258725808 завершился SUCCESS; Godot runs 329 / ID 53258826506 и 330 / ID 53258829776 также завершились SUCCESS. Все три ранее ожидавших workflow завершены успешно.
+- Добавлен изолированный автоматический physics spike в tests/smoke_test.gd; production world.gd и TerrainCellMeshBuilder не изменялись.
+- Тест создаёт StaticBody3D с ConcavePolygonShape3D, построенной тем же mesh builder, и два CharacterBody3D: один над нетронутой ячейкой, второй над удалённой. Проверяются опора на верхней поверхности, падение и приземление на дно выемки, raycast в дно и raycast в открытую боковую стенку.
+- Добавлен ожидаемый маркер SMOKE_TERRAIN_CONCAVE_PHYSICS_OK. Физика пока не считается подтверждённой до успешного Godot CI и изучения job logs.
+- Коммит теста: 0b44815b2f3745b58b238b0eec1409d1ffa85356.
+- Ограничения остаются: тест выполняется в headless CI на Linux, не измеряет Android производительность и не заменяет физический тест на Xiaomi 14T. В runtime игра по-прежнему использует HeightMapShape3D; копание не подключено, persistence/UI/transaction для земли отсутствуют.
+- Следующий шаг: дождаться Godot CI, изучить подробные логи и исправить любые физические/типовые ошибки. Только после подтверждения physics spike исследовать стоимость построения/перестройки чанковой concave collision и принимать решение об интеграции.
