@@ -232,3 +232,8 @@ Godot validation run 402 / ID 53261848117 — SUCCESS. Smoke test подтвер
 Дополнены обязательные проверки:
 - transaction journal backup recovery должен восстановить removed_terrain_cells вместе с world delta;
 - при переключении из мира с двумя выемками в другой мир removed_terrain_cells должен быть пустым, а при возврате должны восстановиться исходные выемки.
+
+
+## Transaction recovery + per-world isolation — PASS
+
+Godot validation run 409 / ID 53262091577 — SUCCESS. Transaction journal backup recovery восстановил removed_terrain_cells вместе с world delta; legacy journal без этой секции остаётся совместимым. При переключении в другой мир terrain removal state не протекает, при возврате выемки восстанавливаются.
