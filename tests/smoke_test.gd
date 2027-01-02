@@ -102,6 +102,7 @@ func _run_tests() -> void:
 
 	var backup_transaction_delta := transaction_delta.duplicate(true)
 	backup_transaction_delta["placed_blocks"] = {"2,2,3": "wood"}
+	backup_transaction_delta["removed_terrain_cells"] = {"12,13": true}
 	var backup_transaction_player_state := {
 		"player_position": [7.0, 3.0, 7.0],
 		"inventory": {
@@ -134,6 +135,13 @@ func _run_tests() -> void:
 		return
 	if FileAccess.file_exists(journal_path) or FileAccess.file_exists(journal_path + ".bak"):
 		_fail("Journal backup recovery did not clean up the transaction files.")
+		return
+	var backup_recovered_delta_file := FileAccess.open(transaction_directory.path_join("world_delta.json"), FileAccess.READ)
+	var backup_recovered_delta: Variant = JSON.parse_string(backup_recovered_delta_file.get_as_text()) if backup_recovered_delta_file != null else null
+	if backup_recovered_delta_file != null:
+		backup_recovered_delta_file.close()
+	if not backup_recovered_delta is Dictionary or not backup_recovered_delta.get("removed_terrain_cells", {}).has("12,13"):
+		_fail("Journal backup recovery did not restore removed_terrain_cells.")
 		return
 	var legacy_delta_valid := SaveManagerScript._valid_world_delta_snapshot(transaction_seed, transaction_delta)
 	var terrain_delta := transaction_delta.duplicate(true)
@@ -293,8 +301,14 @@ func _run_tests() -> void:
 	if not main_scene.activate_world("ci_world_beta", 24680):
 		_fail("Could not switch away from the NPC persistence test world.")
 		return
+	if not main_scene.removed_terrain_cells.is_empty():
+		_fail("Terrain removal state leaked from the smoke-test world into World B.")
+		return
 	if not main_scene.activate_world("ci_smoke_test", 20261226):
 		_fail("Could not reload the NPC persistence test world from disk.")
+		return
+	if not main_scene.removed_terrain_cells.has("2,2") or not main_scene.removed_terrain_cells.has("3,3"):
+		_fail("Terrain removal state did not return with its owning world.")
 		return
 	village = main_scene.get_node_or_null("Village") as Node3D
 	farmer = village.get_node_or_null("Villager_Farmer") if village != null else null
