@@ -1542,3 +1542,13 @@
 - Повторные тесты подтвердили, что после dig в соседнем активном StaticBody3D CollisionShape3D.shape содержит корректные faces, node находится в SceneTree, но PhysicsServer не обнаруживает коллизию этого второго body после простой замены shape resource.
 - Изменён способ применения подготовленной геометрии: вместо изменения shape у существующего CollisionShape3D теперь в том же синхронном вызове старый CollisionShape3D удаляется из StaticBody3D, создаётся новый CollisionShape3D с подготовленным ConcavePolygonShape3D и добавляется в тот же body. TerrainMesh и прочие дочерние объекты сохраняются.
 - Это гипотеза исправления регистрации в PhysicsServer; пока не подтверждена CI. Коммит: e0d45a0152f34eaa8ddfeef053c90574f910834a.
+
+
+## 2027-01-02 — Live cross-chunk dig: PASS after collision-node re-registration
+
+- Godot validation run 425 / ID 53262897756 на commit e0d45a0152f34eaa8ddfeef053c90574f910834a завершился SUCCESS.
+- Job log подтверждает, что после dig в соседнем чанке вертикальные raycast на нескольких координатах находят поверхность; затем SMOKE_TERRAIN_DIG_TRANSACTION_OK и SMOKE_TEST_OK.
+- Установленная причина: изменение shape resource у уже активного CollisionShape3D в соседнем StaticBody3D оставляло property/face data корректными, но PhysicsServer не показывал collider через raycast. Замена самого CollisionShape3D node (remove old + add new) в том же синхронном вызове восстановила регистрацию. MeshInstance3D и остальные дочерние объекты сохраняются.
+- Фактический dig на cell (15,8) обновил два загруженных чанка; raycast подтвердил дно Y=0, соседнюю поверхность Y=2 и боковую стенку на X=16. Получена дополнительная dirt ×1.
+- Временная диагностическая печать удалена в commit 37bb2445befb90fa5641661e8a03f34003e70679; проверочные assertions оставлены.
+- Ограничение: проверено в headless Linux/Godot 4.3; Android runtime/производительность не подтверждены.
