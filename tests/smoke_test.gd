@@ -1386,12 +1386,14 @@ func _test_terrain_collision_physics() -> bool:
 
 	var space := root.get_world_3d().direct_space_state
 	var bottom_query := PhysicsRayQueryParameters3D.create(Vector3(1.5, 1.0, 1.5), Vector3(1.5, -1.0, 1.5))
+	bottom_query.exclude = [stander.get_rid(), digger.get_rid()]
 	var bottom_hit := space.intersect_ray(bottom_query)
 	if bottom_hit.is_empty() or absf(float(bottom_hit.position.y)) > 0.02:
 		_fail("Raycast did not hit the actual bottom of the terrain cavity.")
 		return false
 
 	var wall_query := PhysicsRayQueryParameters3D.create(Vector3(0.5, 1.0, 1.5), Vector3(1.5, 1.0, 1.5))
+	wall_query.exclude = [stander.get_rid(), digger.get_rid()]
 	var wall_hit := space.intersect_ray(wall_query)
 	if wall_hit.is_empty() or absf(float(wall_hit.position.x) - 1.0) > 0.02:
 		_fail("Raycast did not hit the exposed vertical cavity wall.")
