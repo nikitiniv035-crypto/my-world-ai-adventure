@@ -1444,3 +1444,14 @@
 - Подтверждено, что conditional generation не ломает основной village/world smoke suite.
 - Ограничение: проверено создание чанков из заранее заданного removed_terrain_cells, но не live dig transaction, обновление уже загруженных chunk nodes, сохранение/перезагрузка фактической выемки или UI действие.
 - Следующий шаг: targeted live update для существующих chunk nodes, затем commit_terrain_dig через gameplay transaction и player/UI action.
+
+
+## 2027-01-02 — Player/UI terrain digging action and transaction path (CI ожидается)
+
+- В world.gd добавлены can_dig_terrain_cell и commit_terrain_dig. Метод готовит mesh/collision для всех загруженных затронутых чанков до транзакции; затем записывает candidate world delta + player state через gameplay transaction; только после успеха применяет новые mesh/collision к существующим chunk nodes. Дочерние деревья и placed blocks не пересоздаются.
+- При копании на границе готовятся текущий и соседний чанк; незагруженный сосед будет создан позже по removed_terrain_cells.
+- Player raycast теперь возвращает terrain cell и surface normal. Добавлен interact_with_terrain_cell: проверка места в инвентаре, выдача dirt ×1, транзакционная фиксация и применение candidate inventory.
+- В BuildUI добавлено действие «Копать» для верхней поверхности допустимой ячейки; боковые грани и уже удалённые ячейки не предлагаются.
+- В smoke_test.gd добавлены проверки: запрет копания под зданием/деревом, транзакционная выдача земли, замена live collider, raycast дна и соседней поверхности, сохранение world delta/player inventory, reload world delta, запуск через UI context menu и отказ при полном инвентаре.
+- Коммиты: b2cca6c25b2fad712834b43996917958e3270864 (world transaction), bb5c7b1c2aa8f7a4bfd46b5d1a4c1fa5d17a054b (player action), 4ccf64c44dc07bd9be569323a7539f306f1e4485 (UI), 4ac26063feeb83353c60f16c21b7f96f92fd1ac3 (tests).
+- Статус: реализовано, ожидает Godot CI. Нужно отдельно проверить recovery transaction journal с removed_terrain_cells и per-world isolation после успешного первого smoke.
