@@ -86,4 +86,4 @@
 
 Первая версия physics smoke test дошла до проверок raycast после успешной проверки положения обоих CharacterBody3D, но raycast дна сначала пересекал самого тестового персонажа. Запросы исправлены: оба actor RID исключаются из raycast.
 
-Статус: **Реализовано, ожидает повторной проверки**. До успешного GitHub Actions и анализа job logs корректность raycast не подтверждена. Даже успешный headless physics test не доказывает производительность/стабильность на Android или Xiaomi 14T.
+Статус: **Проверено автоматическими тестами (headless Linux, Godot 4.3)**. Godot validation run 336 / ID 53259666450 — SUCCESS; job log содержит SMOKE_TERRAIN_CONCAVE_PHYSICS_OK и SMOKE_TEST_OK. Подтверждены опора на исходной поверхности, падение CharacterBody3D в выемку, приземление на дно и raycast в дно/стенку. Это не доказывает производительность/стабильность на Android или Xiaomi 14T.
