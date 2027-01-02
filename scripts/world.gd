@@ -20,6 +20,7 @@ const WORLD_DELTA_SCHEMA := 1
 var height_overrides: Dictionary = {}
 var placed_blocks: Dictionary = {}
 var removed_obstacles: Dictionary = {}
+var removed_terrain_cells: Dictionary = {}
 var removed_resources: Dictionary = {}
 var npc_states: Dictionary = {}
 var village_object_states: Dictionary = {}
@@ -353,9 +354,10 @@ func _load_world_delta() -> bool:
 	var blocks: Variant = data.get("placed_blocks", {})
 	var removed: Variant = data.get("removed_obstacles", {})
 	var resources: Variant = data.get("removed_resources", {})
+	var terrain_cells: Variant = data.get("removed_terrain_cells", {})
 	var saved_npcs: Variant = data.get("npc_states", {})
 	var saved_objects: Variant = data.get("village_object_states", {})
-	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary or not resources is Dictionary or not saved_npcs is Dictionary or not saved_objects is Dictionary:
+	if not overrides is Dictionary or not blocks is Dictionary or not removed is Dictionary or not resources is Dictionary or not terrain_cells is Dictionary or not saved_npcs is Dictionary or not saved_objects is Dictionary:
 		push_error("WORLD_DELTA_LOAD_FAILED: delta sections must be objects.")
 		return false
 
@@ -363,6 +365,7 @@ func _load_world_delta() -> bool:
 	placed_blocks = blocks
 	removed_obstacles = removed
 	removed_resources = resources
+	removed_terrain_cells = terrain_cells
 	npc_states = saved_npcs
 	village_object_states = saved_objects
 	return true
@@ -383,6 +386,7 @@ func _save_world_delta() -> bool:
 		"placed_blocks": placed_blocks,
 		"removed_obstacles": removed_obstacles,
 		"removed_resources": removed_resources,
+		"removed_terrain_cells": removed_terrain_cells,
 		"npc_states": npc_states,
 		"village_object_states": village_object_states
 	}
