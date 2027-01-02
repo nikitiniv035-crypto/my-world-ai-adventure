@@ -1797,6 +1797,7 @@ func _test_terrain_dig_transaction(world) -> bool:
 		_fail("Digging did not replace the live chunk HeightMap collision with concave cell collision.")
 		return false
 	await physics_frame
+	await physics_frame
 	if is_equal_approx(float(player._right_arm_pivot.rotation.x), arm_rotation_before):
 		_fail("Dig interaction animation did not move the player's arm.")
 		return false
