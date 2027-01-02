@@ -1343,8 +1343,8 @@ func _test_terrain_cell_mesh_builder() -> bool:
 	var world_edge_vertices: PackedVector3Array = world_edge_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var world_edge_faces: PackedVector3Array = (world_edge["collision"] as ConcavePolygonShape3D).get_faces()
 	if (
-		_count_triangles_with_all_x(world_edge_vertices, -128.0) != 4
-		or _count_triangles_with_all_z(world_edge_vertices, -128.0) != 4
+		_count_triangles_with_all_x(world_edge_vertices, 0.0) != 4
+		or _count_triangles_with_all_z(world_edge_vertices, 0.0) != 4
 		or world_edge_faces.size() != world_edge_vertices.size()
 	):
 		_fail("Terrain mesh builder did not preserve the outer world boundary walls and matching collision.")
