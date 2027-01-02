@@ -1593,3 +1593,10 @@
 - Анимация запускается только после успешного transaction/action, не при отказе операции.
 - Добавлен smoke test: успешное копание запускает движение руки и анимация возвращается в idle после завершения.
 - Коммиты: 35803684ae14c70ccdbb3b7ddef17dc0d12e9a4c (implementation), f27f3e2bcb6c117ffe15dcce9e2d267877d756bb (test). Ожидается CI.
+
+
+## 2027-01-02 — Исправление timing в interaction animation smoke
+
+- Godot validation run 447 / ID 53263961326 завершился FAILURE только на проверке изменения угла руки после await physics_frame. Production animation code запускалась, но тест считывал rotation сразу после сигнала physics_frame, который в Godot отправляется до вызовов Node._physics_process.
+- Исправлено: тест ожидает два physics_frame, чтобы дождаться выполнения _physics_process и обновления pivot rotation; проверка завершения one-shot animation остаётся.
+- Коммит исправления: 67ec9414f6017c7f0a9585bde5fd28cc11928a10. Повторный CI обязателен.
