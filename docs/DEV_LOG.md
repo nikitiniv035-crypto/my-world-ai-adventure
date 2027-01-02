@@ -1434,3 +1434,13 @@
 - Godot validation run 386 / ID 53261236963 на commit ea5c6c693e7092df5e0b90022f330b75fbd80526 завершился FAILURE на этапе import/parse: smoke test вызывал coroutine без await и пытался вывести тип результатов динамического вызова _create_chunk.
 - Исправлено: тест вызывается через await; результаты dynamic call явно приводятся к StaticBody3D; collision shapes объявлены как Shape3D; динамическое состояние world задаётся через set().
 - Коммит исправления: f5a0bbf1aa518e2b742c865fe872f81580c8b76b. Production runtime code не менялся.
+
+
+## 2027-01-02 — Conditional runtime chunk generation: Godot CI PASS
+
+- Исправленный тестовый commit f5a0bbf1aa518e2b742c865fe872f81580c8b76b прошёл Godot validation run 389 / ID 53261310325 — SUCCESS.
+- Job log содержит SMOKE_TERRAIN_RUNTIME_CHUNK_SELECTION_OK и все ранее подтверждённые terrain markers, включая SMOKE_TERRAIN_CROSS_CHUNK_PHYSICS_OK и SMOKE_TEST_OK.
+- Runtime smoke создал три чанка: chunk с удалённой ячейкой и соседний чанк по общей границе получили ConcavePolygonShape3D; удалённый от выемки чанк остался на HeightMapShape3D; concave shapes имеют local offset Vector3.ZERO. Проверено наличие removed_terrain_cells в world delta snapshot.
+- Подтверждено, что conditional generation не ломает основной village/world smoke suite.
+- Ограничение: проверено создание чанков из заранее заданного removed_terrain_cells, но не live dig transaction, обновление уже загруженных chunk nodes, сохранение/перезагрузка фактической выемки или UI действие.
+- Следующий шаг: targeted live update для существующих chunk nodes, затем commit_terrain_dig через gameplay transaction и player/UI action.
