@@ -71,3 +71,17 @@
 ## Статус
 
 **Исследуется.** Изолированный mesh/collision prototype и автоматические проверки геометрии прошли Godot 4.3 CI (runs 326–328 SUCCESS). Physics runtime test, интеграция в world.gd и persistence не начаты. Следующий шаг — разобрать результаты CI, исправить ошибки, затем провести physics smoke test падения/стояния персонажа над ячейкой и в выемке.
+
+
+## Physics smoke test — добавлен, ожидает CI
+
+В tests/smoke_test.gd добавлен изолированный тест реальной физической сцены Godot:
+- StaticBody3D получает ConcavePolygonShape3D из mesh builder;
+- первый CharacterBody3D должен остаться на нетронутой поверхности;
+- второй CharacterBody3D должен упасть через удалённую ячейку и остановиться на дне Y=0;
+- raycast сверху должен попасть в дно;
+- горизонтальный raycast из выемки должен попасть в боковую стенку.
+
+Ожидаемый маркер: SMOKE_TERRAIN_CONCAVE_PHYSICS_OK.
+
+Статус: **Реализовано, ожидает проверки**. До завершения GitHub Actions и анализа job logs корректность физики не подтверждена. Даже успешный headless physics test не доказывает производительность/стабильность на Android или Xiaomi 14T.
