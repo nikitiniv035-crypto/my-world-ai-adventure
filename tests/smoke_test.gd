@@ -307,7 +307,7 @@ func _run_tests() -> void:
 	if not main_scene.activate_world("ci_smoke_test", 20261226):
 		_fail("Could not reload the NPC persistence test world from disk.")
 		return
-	if not main_scene.removed_terrain_cells.has("2,2") or not main_scene.removed_terrain_cells.has("3,3"):
+	if not main_scene.removed_terrain_cells.has("2,2") or not main_scene.removed_terrain_cells.has("3,3") or not main_scene.removed_terrain_cells.has("15,8"):
 		_fail("Terrain removal state did not return with its owning world.")
 		return
 	village = main_scene.get_node_or_null("Village") as Node3D
@@ -1821,6 +1821,40 @@ func _test_terrain_dig_transaction(world) -> bool:
 	await process_frame
 	if not world.removed_terrain_cells.has("3,3") or player.inventory_state.count_item("dirt") != 2:
 		_fail("The ground context menu did not execute the terrain dig action and award dirt.")
+		return false
+
+	var boundary_cell := Vector2i(15, 8)
+	if not player.interact_with_terrain_cell(boundary_cell):
+		_fail("Dig transaction on the chunk boundary did not commit.")
+		return false
+	var right_chunk: StaticBody3D = world.get("loaded_chunks").get(Vector2i(1, 0)) as StaticBody3D
+	if right_chunk == null:
+		_fail("The chunk adjacent to the boundary excavation is not loaded.")
+		return false
+	var right_collision := right_chunk.get_node("CollisionShape3D") as CollisionShape3D
+	if right_collision == null or not right_collision.shape is ConcavePolygonShape3D:
+		_fail("Digging at the chunk boundary did not rebuild the adjacent chunk collision.")
+		return false
+	await physics_frame
+	var boundary_bottom_query := PhysicsRayQueryParameters3D.create(Vector3(15.5, 4.0, 8.5), Vector3(15.5, -1.0, 8.5))
+	boundary_bottom_query.exclude = [player.get_rid()]
+	var boundary_bottom_hit: Dictionary = space.intersect_ray(boundary_bottom_query)
+	if boundary_bottom_hit.is_empty() or absf(float(boundary_bottom_hit.position.y)) > 0.02:
+		_fail("Boundary dig did not expose its bottom surface.")
+		return false
+	var boundary_neighbor_query := PhysicsRayQueryParameters3D.create(Vector3(16.5, 4.0, 8.5), Vector3(16.5, -1.0, 8.5))
+	boundary_neighbor_query.exclude = [player.get_rid()]
+	var boundary_neighbor_hit: Dictionary = space.intersect_ray(boundary_neighbor_query)
+	if boundary_neighbor_hit.is_empty() or absf(float(boundary_neighbor_hit.position.y) - 2.0) > 0.02:
+		_fail("Boundary dig altered the adjacent intact cell in the neighboring chunk.")
+		return false
+	var boundary_wall_query := PhysicsRayQueryParameters3D.create(Vector3(15.5, 1.0, 8.5), Vector3(16.5, 1.0, 8.5))
+	var boundary_wall_hit: Dictionary = space.intersect_ray(boundary_wall_query)
+	if boundary_wall_hit.is_empty() or absf(float(boundary_wall_hit.position.x) - 16.0) > 0.02:
+		_fail("Boundary dig did not create the exposed wall in the neighboring chunk.")
+		return false
+	if player.inventory_state.count_item("dirt") != 3:
+		_fail("Boundary dig did not award exactly one additional dirt item.")
 		return false
 
 	var original_inventory = player.inventory_state
