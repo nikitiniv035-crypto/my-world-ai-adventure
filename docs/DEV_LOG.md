@@ -1389,3 +1389,12 @@
 - Коммиты: cc717c0af61ffd39f190141b8312d89e5296b2c4 (world snapshot), dce102b0b00aa56c86af6436e8871cd979318201 (compatibility tests); ранее b5b4704add1f18f0cdfcd7e354546e93a03915d4 и 26f0500652cbb56a09401a5b6d9eab41b899f6e7 добавили runtime storage/load и transaction validation.
 - Важные требования до интеграции: сохранять outer world-boundary walls при переходе чанка на concave mesh; пересобирать соседний чанк при dig на границе; не разрушать клетки под деревьями/постройками/placed blocks; создавать shape заранее, фиксировать world+inventory transaction, затем применять runtime state; не допускать повторного копания дна Y=0.
 - Статус storage extension: реализовано, ожидает Godot CI. Следующая задача — добавить boundary walls в builder и подключить conditional mesh/collision generation в _create_chunk без потери деревьев, placed blocks и HeightMap пути для нетронутых чанков.
+
+
+## 2027-01-02 — World boundary walls in terrain mesh builder (CI ожидается)
+
+- Для runtime integration выявлено, что исходный world.gd строит четыре внешние стены по границам карты; предыдущий TerrainCellMeshBuilder их не создавал. При переключении edge chunk на concave mesh это удалило бы защитную геометрию границ.
+- В builder добавлены параметры world_min_cell/world_max_cell_exclusive и генерация внешних стен для ячеек на краях карты, в том числе для удалённых ячеек, где дно выемки должно соединяться с краевой стеной.
+- Добавлен smoke test для чанка в углу мира (-128,-128): проверяются четыре треугольника левой стены, четыре треугольника верхней стены и совпадение visual/collision vertex arrays.
+- Коммиты: 7ca75e072fbb3292c3aac51d442b35b37ce6ba72 (добавление), 43dc614af2bf8da0716d28e4d69fbb39d80a8fdd (тест), 5b2d4bc322c59576542547aeca49b8b8e7c74c10 (исправлено применение внешних стен и к нетронутым ячейкам).
+- Статус: реализовано, ожидает Godot CI.
