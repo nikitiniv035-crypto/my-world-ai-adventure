@@ -143,6 +143,8 @@ func _run_tests() -> void:
 		return
 	if not await _test_terrain_collision_rebuild():
 		return
+	if not await _test_terrain_chunk_boundary_physics():
+		return
 
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
@@ -1548,4 +1550,78 @@ func _test_terrain_collision_rebuild() -> bool:
 	for body in bodies:
 		body.queue_free()
 	await process_frame
+	return true
+
+
+func _test_terrain_chunk_boundary_physics() -> bool:
+	var heights := PackedFloat32Array()
+	for index in range(17 * 17):
+		heights.append(2.0)
+	var removed_cells := {"15,8": true, "16,8": true}
+	var left_built := TerrainCellMeshBuilder.build_chunk(16, Vector2i.ZERO, heights, removed_cells)
+	var right_built := TerrainCellMeshBuilder.build_chunk(16, Vector2i(16, 0), heights, removed_cells)
+	if left_built.is_empty() or right_built.is_empty():
+		_fail("Could not build terrain collision across the chunk boundary.")
+		return false
+
+	var left_body := StaticBody3D.new()
+	var left_collision := CollisionShape3D.new()
+	left_collision.shape = left_built["collision"]
+	left_body.add_child(left_collision)
+	root.add_child(left_body)
+
+	var right_body := StaticBody3D.new()
+	right_body.position.x = 16.0
+	var right_collision := CollisionShape3D.new()
+	right_collision.shape = right_built["collision"]
+	right_body.add_child(right_collision)
+	root.add_child(right_body)
+	await physics_frame
+
+	var space := root.get_world_3d().direct_space_state
+	for hole_x in [15.5, 16.5]:
+		var bottom_query := PhysicsRayQueryParameters3D.create(
+			Vector3(hole_x, 3.0, 8.5), Vector3(hole_x, -1.0, 8.5)
+		)
+		var bottom_hit := space.intersect_ray(bottom_query)
+		if bottom_hit.is_empty() or absf(float(bottom_hit.position.y)) > 0.02:
+			_fail("A dug cell on the chunk boundary did not expose its bottom.")
+			return false
+
+	for intact_x in [14.5, 17.5]:
+		var top_query := PhysicsRayQueryParameters3D.create(
+			Vector3(intact_x, 3.0, 8.5), Vector3(intact_x, -1.0, 8.5)
+		)
+		var top_hit := space.intersect_ray(top_query)
+		if top_hit.is_empty() or absf(float(top_hit.position.y) - 2.0) > 0.02:
+			_fail("An intact cell beside the chunk boundary excavation lost its top surface.")
+			return false
+
+	var internal_wall_query := PhysicsRayQueryParameters3D.create(
+		Vector3(15.5, 1.0, 8.5), Vector3(16.5, 1.0, 8.5)
+	)
+	if not space.intersect_ray(internal_wall_query).is_empty():
+		_fail("Adjacent removed cells across two chunks generated an internal wall.")
+		return false
+
+	var left_wall_query := PhysicsRayQueryParameters3D.create(
+		Vector3(14.5, 1.0, 8.5), Vector3(15.5, 1.0, 8.5)
+	)
+	var left_wall_hit := space.intersect_ray(left_wall_query)
+	if left_wall_hit.is_empty() or absf(float(left_wall_hit.position.x) - 15.0) > 0.02:
+		_fail("The exposed wall at the left side of the cross-chunk excavation is missing.")
+		return false
+
+	var right_wall_query := PhysicsRayQueryParameters3D.create(
+		Vector3(17.5, 1.0, 8.5), Vector3(16.5, 1.0, 8.5)
+	)
+	var right_wall_hit := space.intersect_ray(right_wall_query)
+	if right_wall_hit.is_empty() or absf(float(right_wall_hit.position.x) - 17.0) > 0.02:
+		_fail("The exposed wall at the right side of the cross-chunk excavation is missing.")
+		return false
+
+	left_body.queue_free()
+	right_body.queue_free()
+	await process_frame
+	print("SMOKE_TERRAIN_CROSS_CHUNK_PHYSICS_OK")
 	return true
