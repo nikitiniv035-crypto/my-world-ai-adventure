@@ -1850,26 +1850,12 @@ func _test_terrain_dig_transaction(world) -> bool:
 	var boundary_neighbor_query := PhysicsRayQueryParameters3D.create(Vector3(16.5, 4.0, 8.5), Vector3(16.5, -1.0, 8.5))
 	boundary_neighbor_query.exclude = [player.get_rid()]
 	var boundary_neighbor_hit: Dictionary = boundary_space.intersect_ray(boundary_neighbor_query)
-	var adjacent_probe_hits: Array[String] = []
-	for probe_x in [16.5, 17.5, 20.5, 30.5]:
-		var probe_query := PhysicsRayQueryParameters3D.create(Vector3(probe_x, 4.0, 8.5), Vector3(probe_x, -1.0, 8.5))
-		probe_query.exclude = [player.get_rid()]
-		var probe_hit: Dictionary = boundary_space.intersect_ray(probe_query)
-		adjacent_probe_hits.append("%s:%s" % [str(probe_x), str(probe_hit.get("position", "<no hit>"))])
-	print("TERRAIN_BOUNDARY_ADJACENT_PROBES ", adjacent_probe_hits,
-		" body_global=", right_chunk.global_position,
-		" body_inside=", right_chunk.is_inside_tree(),
-		" collision_inside=", right_collision.is_inside_tree(),
-		" collision_parent=", right_collision.get_parent(),
-		" owners=", right_chunk.get_shape_owners(),
-		" disabled=", right_collision.disabled,
-		" faces=", right_faces.size())
 	var expected_boundary_height: float = world._cell_height(Vector2i(16, 8))
 	if boundary_neighbor_hit.is_empty() or absf(float(boundary_neighbor_hit.position.y) - expected_boundary_height) > 0.02:
 		_fail("Boundary dig altered the adjacent intact cell in the neighboring chunk (expected=%f hit=%s chunk_origin=%s)." % [
 			expected_boundary_height,
 			str(boundary_neighbor_hit.get("position", "<no hit>")),
-			str(right_chunk.position) + " probes=" + str(adjacent_probe_hits)
+			str(right_chunk.position)
 		])
 		return false
 	var boundary_wall_query := PhysicsRayQueryParameters3D.create(Vector3(15.5, 1.0, 8.5), Vector3(16.5, 1.0, 8.5))
