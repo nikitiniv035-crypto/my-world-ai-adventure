@@ -298,7 +298,7 @@ static func _valid_player_state(state: Dictionary) -> bool:
 static func _valid_world_delta_snapshot(world_seed: int, delta: Dictionary) -> bool:
 	if int(delta.get("schema_version", 0)) != 1 or int(delta.get("world_seed", -1)) != world_seed:
 		return false
-	for section in ["height_overrides", "placed_blocks", "removed_obstacles", "removed_resources", "npc_states", "village_object_states"]:
+	for section in ["height_overrides", "placed_blocks", "removed_obstacles", "removed_resources", "removed_terrain_cells", "npc_states", "village_object_states"]:
 		if not delta.get(section, {}) is Dictionary:
 			return false
 	return true
