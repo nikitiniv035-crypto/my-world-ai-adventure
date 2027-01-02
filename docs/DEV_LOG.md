@@ -1320,3 +1320,12 @@
 - Godot validation run 342 / ID 53259842672 на commit 387f13d6ef91c8adbbfde492aa78cfe50098df36 завершился FAILURE в smoke-test harness. Все предыдущие проверки прошли, включая SMOKE_TERRAIN_CONCAVE_PHYSICS_OK; benchmark выполнил три набора сборки, но строка результата вызвала runtime formatting error из-за приоритета оператора % относительно конкатенации строк и несоответствия количества placeholders.
 - Исправлено форматирование: операция % теперь применяется ко всей объединённой строке. Benchmark-лог должен вывести все шесть чисел; расчёт геометрии и production код не менялись.
 - Коммит исправления: 555d19a431ef6d0d3571350fc5cb517107a1f6da. Ожидается повторный Godot CI; до него численные результаты benchmark не зафиксированы.
+
+
+## 2027-01-02 — Первый terrain chunk benchmark: CI PASS, повторяемость улучшена
+
+- После исправления строки форматирования Godot validation run 345 / ID 53259934111 на commit 555d19a431ef6d0d3571350fc5cb517107a1f6da завершился SUCCESS. Job log содержит SMOKE_TERRAIN_CELL_MESH_OK, SMOKE_TERRAIN_CONCAVE_PHYSICS_OK, SMOKE_TERRAIN_BUILD_BENCHMARK и SMOKE_TEST_OK.
+- Первый единичный замер девяти чанков 16×16 (построение mesh + ConcavePolygonShape3D): intact 17,590 мкс; sparse (1 удалённая ячейка на чанк) 17,705 мкс; dense (4×4 удалённых ячеек на чанк) 17,765 мкс. Число вершин: 13,824 / 14,040 / 14,688 соответственно.
+- Эти цифры — один sample на Linux GitHub runner, не Android performance target и не надёжная оценка frame time. Они включают построение всех девяти мешей и collision shapes; не включают активную физическую сцену, broadphase, пик памяти и rendering.
+- Чтобы снизить шум измерения, benchmark обновлён до пяти повторов каждого сценария с фиксацией медианного времени. Код: commit a495b27e655b6525a08f862a359fd16b31b6633d; ожидается повторный CI с медианными результатами.
+- Текущий вывод: для данной простой геометрии доля добавленной стоимости от разреженных/плотных удалений мала относительно полного rebuild 9 чанков, однако реальная пригодность concave collision для runtime/Android ещё не установлена.
