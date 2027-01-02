@@ -2,6 +2,7 @@ extends Node3D
 
 const SaveManager = preload("res://scripts/game_save_manager.gd")
 const VillageBuilderScript = preload("res://scripts/village_builder.gd")
+const TerrainCellMeshBuilder = preload("res://scripts/terrain_cell_mesh_builder.gd")
 
 const WORLD_SIZE := 256
 @export var world_seed: int = 20261226
@@ -220,50 +221,83 @@ func _cell_height(cell: Vector2i) -> float:
 
 
 func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-
 	var origin_x := chunk_x * CHUNK_SIZE
 	var origin_z := chunk_z * CHUNK_SIZE
+	var use_cell_mesh := _chunk_requires_terrain_cell_mesh(chunk_x, chunk_z)
+	var chunk_mesh: ArrayMesh
+	var terrain_shape: Shape3D
+	var collision_offset := Vector3(CHUNK_SIZE * 0.5, 0.0, CHUNK_SIZE * 0.5)
 
-	for z in range(CHUNK_SIZE):
-		for x in range(CHUNK_SIZE):
-			var world_x := origin_x + x
-			var world_z := origin_z + z
-			var hash_value := absi(world_x * 17 + world_z * 31 + world_seed) % 9
-			var tint := 0.94 + float(hash_value) * 0.01
-			var grass := Color(0.27 * tint, 0.56 * tint, 0.23 * tint)
+	if use_cell_mesh:
+		var heights := PackedFloat32Array()
+		for z in range(CHUNK_SIZE + 1):
+			for x in range(CHUNK_SIZE + 1):
+				heights.append(_vertex_height(origin_x + x, origin_z + z))
+		var built := TerrainCellMeshBuilder.build_chunk(
+			CHUNK_SIZE,
+			Vector2i(origin_x, origin_z),
+			heights,
+			removed_terrain_cells,
+			ground_material,
+			Vector2i(MIN_CHUNK * CHUNK_SIZE, MIN_CHUNK * CHUNK_SIZE),
+			Vector2i((MAX_CHUNK + 1) * CHUNK_SIZE, (MAX_CHUNK + 1) * CHUNK_SIZE)
+		)
+		if built.is_empty():
+			push_error("TERRAIN_CHUNK_BUILD_FAILED: could not build modified chunk (%d,%d)." % [chunk_x, chunk_z])
+			return null
+		chunk_mesh = built["mesh"] as ArrayMesh
+		terrain_shape = built["collision"] as ConcavePolygonShape3D
+		collision_offset = Vector3.ZERO
+	else:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for z in range(CHUNK_SIZE):
+			for x in range(CHUNK_SIZE):
+				var world_x := origin_x + x
+				var world_z := origin_z + z
+				var hash_value := absi(world_x * 17 + world_z * 31 + world_seed) % 9
+				var tint := 0.94 + float(hash_value) * 0.01
+				var grass := Color(0.27 * tint, 0.56 * tint, 0.23 * tint)
 
-			var h00 := _vertex_height(world_x, world_z)
-			var h01 := _vertex_height(world_x, world_z + 1)
-			var h11 := _vertex_height(world_x + 1, world_z + 1)
-			var h10 := _vertex_height(world_x + 1, world_z)
+				var h00 := _vertex_height(world_x, world_z)
+				var h01 := _vertex_height(world_x, world_z + 1)
+				var h11 := _vertex_height(world_x + 1, world_z + 1)
+				var h10 := _vertex_height(world_x + 1, world_z)
 
-			var a := Vector3(x, h00, z)
-			var b := Vector3(x, h01, z + 1)
-			var c := Vector3(x + 1, h11, z + 1)
-			var d := Vector3(x + 1, h10, z)
-			_add_quad(surface, a, b, c, d, Vector3.UP, grass)
+				var a := Vector3(x, h00, z)
+				var b := Vector3(x, h01, z + 1)
+				var cc := Vector3(x + 1, h11, z + 1)
+				var d := Vector3(x + 1, h10, z)
+				_add_quad(surface, a, b, cc, d, Vector3.UP, grass)
 
-			if chunk_x == MIN_CHUNK and x == 0:
-				_add_quad(surface,
-					Vector3(x, 0, z + 1), b, a, Vector3(x, 0, z),
-					Vector3.LEFT, Color(0.39, 0.25, 0.14))
-			if chunk_x == MAX_CHUNK and x == CHUNK_SIZE - 1:
-				_add_quad(surface,
-					Vector3(x + 1, 0, z), d, c, Vector3(x + 1, 0, z + 1),
-					Vector3.RIGHT, Color(0.39, 0.25, 0.14))
-			if chunk_z == MIN_CHUNK and z == 0:
-				_add_quad(surface,
-					Vector3(x + 1, 0, z), Vector3(x, 0, z), a, d,
-					Vector3.FORWARD, Color(0.39, 0.25, 0.14))
-			if chunk_z == MAX_CHUNK and z == CHUNK_SIZE - 1:
-				_add_quad(surface,
-					Vector3(x, 0, z + 1), Vector3(x + 1, 0, z + 1), c, b,
-					Vector3.BACK, Color(0.39, 0.25, 0.14))
+				if chunk_x == MIN_CHUNK and x == 0:
+					_add_quad(surface,
+						Vector3(x, 0, z + 1), b, a, Vector3(x, 0, z),
+						Vector3.LEFT, Color(0.39, 0.25, 0.14))
+				if chunk_x == MAX_CHUNK and x == CHUNK_SIZE - 1:
+					_add_quad(surface,
+						Vector3(x + 1, 0, z), d, cc, Vector3(x + 1, 0, z + 1),
+						Vector3.RIGHT, Color(0.39, 0.25, 0.14))
+				if chunk_z == MIN_CHUNK and z == 0:
+					_add_quad(surface,
+						Vector3(x + 1, 0, z), Vector3(x, 0, z), a, d,
+						Vector3.FORWARD, Color(0.39, 0.25, 0.14))
+				if chunk_z == MAX_CHUNK and z == CHUNK_SIZE - 1:
+					_add_quad(surface,
+						Vector3(x, 0, z + 1), Vector3(x + 1, 0, z + 1), cc, b,
+						Vector3.BACK, Color(0.39, 0.25, 0.14))
 
-	var chunk_mesh := surface.commit()
-	chunk_mesh.surface_set_material(0, ground_material)
+		chunk_mesh = surface.commit()
+		chunk_mesh.surface_set_material(0, ground_material)
+		var heightmap := HeightMapShape3D.new()
+		heightmap.map_width = CHUNK_SIZE + 1
+		heightmap.map_depth = CHUNK_SIZE + 1
+		var height_data := PackedFloat32Array()
+		for z in range(CHUNK_SIZE + 1):
+			for x in range(CHUNK_SIZE + 1):
+				height_data.append(_vertex_height(origin_x + x, origin_z + z))
+		heightmap.map_data = height_data
+		terrain_shape = heightmap
 
 	var ground := StaticBody3D.new()
 	ground.name = "Ground"
@@ -276,19 +310,10 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 	mesh_instance.mesh = chunk_mesh
 	ground.add_child(mesh_instance)
 
-	var heightmap := HeightMapShape3D.new()
-	heightmap.map_width = CHUNK_SIZE + 1
-	heightmap.map_depth = CHUNK_SIZE + 1
-	var height_data := PackedFloat32Array()
-	for z in range(CHUNK_SIZE + 1):
-		for x in range(CHUNK_SIZE + 1):
-			height_data.append(_vertex_height(origin_x + x, origin_z + z))
-	heightmap.map_data = height_data
-
 	var collision := CollisionShape3D.new()
 	collision.name = "CollisionShape3D"
-	collision.shape = heightmap
-	collision.position = Vector3(CHUNK_SIZE * 0.5, 0.0, CHUNK_SIZE * 0.5)
+	collision.shape = terrain_shape
+	collision.position = collision_offset
 	ground.add_child(collision)
 
 	for z in range(CHUNK_SIZE):
@@ -307,6 +332,15 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 
 	return ground
 
+
+func _chunk_requires_terrain_cell_mesh(chunk_x: int, chunk_z: int) -> bool:
+	var origin_x := chunk_x * CHUNK_SIZE
+	var origin_z := chunk_z * CHUNK_SIZE
+	for z in range(origin_z - 1, origin_z + CHUNK_SIZE + 1):
+		for x in range(origin_x - 1, origin_x + CHUNK_SIZE + 1):
+			if removed_terrain_cells.has(_obstacle_key(Vector2i(x, z))):
+				return true
+	return false
 
 
 
