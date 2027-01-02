@@ -221,7 +221,7 @@ func _run_tests() -> void:
 	if chunks.get_child_count() != 9:
 		_fail("Expected 9 initial chunks, got %d." % chunks.get_child_count())
 		return
-	if not _test_world_modified_chunk_creation(main_scene):
+	if not await _test_world_modified_chunk_creation(main_scene):
 		return
 	if not main_scene._world_delta_snapshot().has("removed_terrain_cells"):
 		_fail("World delta snapshot does not contain removed_terrain_cells.")
@@ -1685,18 +1685,18 @@ func _count_triangles_with_all_z(vertices: PackedVector3Array, target_z: float) 
 func _test_world_modified_chunk_creation(world) -> bool:
 	var probe_parent := Node3D.new()
 	root.add_child(probe_parent)
-	world.removed_terrain_cells = {"15,8": true}
+	world.set("removed_terrain_cells", {"15,8": true})
 
-	var modified_chunk := world._create_chunk(probe_parent, 0, 0)
-	var boundary_neighbor := world._create_chunk(probe_parent, 1, 0)
-	var untouched_chunk := world._create_chunk(probe_parent, 2, 0)
+	var modified_chunk: StaticBody3D = world.call("_create_chunk", probe_parent, 0, 0) as StaticBody3D
+	var boundary_neighbor: StaticBody3D = world.call("_create_chunk", probe_parent, 1, 0) as StaticBody3D
+	var untouched_chunk: StaticBody3D = world.call("_create_chunk", probe_parent, 2, 0) as StaticBody3D
 	if modified_chunk == null or boundary_neighbor == null or untouched_chunk == null:
 		_fail("World runtime failed to create one of the terrain chunk variants.")
 		return false
 
-	var modified_shape := modified_chunk.get_node("CollisionShape3D").shape
-	var neighbor_shape := boundary_neighbor.get_node("CollisionShape3D").shape
-	var untouched_shape := untouched_chunk.get_node("CollisionShape3D").shape
+	var modified_shape: Shape3D = (modified_chunk.get_node("CollisionShape3D") as CollisionShape3D).shape
+	var neighbor_shape: Shape3D = (boundary_neighbor.get_node("CollisionShape3D") as CollisionShape3D).shape
+	var untouched_shape: Shape3D = (untouched_chunk.get_node("CollisionShape3D") as CollisionShape3D).shape
 	if not modified_shape is ConcavePolygonShape3D or not neighbor_shape is ConcavePolygonShape3D:
 		_fail("A modified chunk or its boundary neighbor did not switch to concave terrain collision.")
 		return false
@@ -1707,7 +1707,7 @@ func _test_world_modified_chunk_creation(world) -> bool:
 		_fail("Concave terrain collision shapes were not positioned at the chunk origin.")
 		return false
 
-	world.removed_terrain_cells.clear()
+	world.set("removed_terrain_cells", {})
 	probe_parent.queue_free()
 	await process_frame
 	print("SMOKE_TERRAIN_RUNTIME_CHUNK_SELECTION_OK")
