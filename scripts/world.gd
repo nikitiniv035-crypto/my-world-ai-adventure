@@ -439,6 +439,7 @@ func _world_delta_snapshot() -> Dictionary:
 		"placed_blocks": placed_blocks.duplicate(true),
 		"removed_obstacles": removed_obstacles.duplicate(true),
 		"removed_resources": removed_resources.duplicate(true),
+		"removed_terrain_cells": removed_terrain_cells.duplicate(true),
 		"npc_states": npc_states.duplicate(true),
 		"village_object_states": village_object_states.duplicate(true)
 	}
