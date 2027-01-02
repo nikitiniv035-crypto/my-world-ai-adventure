@@ -1481,3 +1481,11 @@
 - Расширен smoke test transaction recovery: backup journal теперь содержит removed_terrain_cells; после восстановления проверяется, что секция присутствует в восстановленном world_delta.json. Legacy transaction без новой секции продолжает проверяться отдельно.
 - Расширен world switching test: после перехода из ci_smoke_test в ci_world_beta removed_terrain_cells должен быть пуст; после возврата в ci_smoke_test должны восстановиться обе выемки (2,2) и (3,3).
 - Коммит: 441cb4ad4e0e849c2e4b3bd55247308f1acdadc7. Ожидается Godot CI.
+
+
+## 2027-01-02 — Исправление world isolation для terrain removal
+
+- Godot validation run 406 / ID 53262008563 завершился FAILURE в новом per-world isolation assertion. Все terrain dig transaction checks и smoke до переключения мира прошли.
+- Причина: activate_world очищал прежние state dictionaries, но после добавления removed_terrain_cells новый словарь не был добавлен в reset sequence. В результате выемки предыдущего мира временно протекали в новый мир.
+- Исправлено: activate_world теперь очищает removed_terrain_cells перед загрузкой delta выбранного мира. Добавленный test проверяет отсутствие terrain removal в beta и восстановление двух выемок при возврате в ci_smoke_test.
+- Коммит исправления: 7574c32e44104a2f5378bde8395cab83343af8a9. Повторный Godot CI обязателен.
