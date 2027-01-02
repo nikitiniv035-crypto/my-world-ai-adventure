@@ -177,3 +177,8 @@ Godot validation run 361 / ID 53260370528 — SUCCESS. На границе X=16 
 4. Реализовать commit_terrain_dig через gameplay transaction; сначала проверить возможность добавить dirt ×1, затем записать candidate world delta + player state и только после успеха применить runtime removal.
 5. Добавить terrain cell + surface normal в player raycast и кнопку «Копать» в контекстное меню для допустимой нетронутой ячейки.
 6. Добавить smoke tests: old save compatibility, dig transaction/recovery, reload persistence, per-world isolation, boundary rebuild и регрессии tree/block/UI.
+
+
+## World boundary walls — добавлены в builder, ожидают CI
+
+Исходный runtime world.gd создаёт внешние вертикальные стены по четырём границам карты. Чтобы при переходе edge chunk на ConcavePolygonShape3D эти стены не пропадали, TerrainCellMeshBuilder теперь принимает world_min_cell/world_max_cell_exclusive и добавляет соответствующие стены как в visual mesh, так и в collision faces. Проверка охватывает угол карты (-128,-128), включая стену при нетронутых ячейках и совпадение mesh/collision.
