@@ -1507,3 +1507,10 @@
 - После physics_frame raycast должен попадать в дно Y=0, соседняя ячейка второго чанка должна сохранять верх Y=2, а горизонтальный raycast должен находить новую боковую стенку на X=16.
 - Проверяется дополнительная награда dirt ×1; per-world test теперь также ожидает восстановление removed cell (15,8).
 - Коммит: bc7958edfe5bcb3932397f72f001d5f2856a4e51. Ожидается Godot CI.
+
+
+## 2027-01-02 — Boundary dig integration test: diagnostic iteration
+
+- Godot validation run 414 / ID 53262253458 завершился FAILURE после успешных mesh/physics/runtime chunk selection tests; actual boundary dig дошёл до проверки верхней поверхности соседнего чанка, где ожидаемая фиксированная высота Y=2.0 могла быть неверной для terrain noise/overrides.
+- Тест обновлён: ожидаемая высота теперь берётся из world._cell_height(16,8), а сообщение об ошибке выводит ожидаемую высоту, фактическую точку raycast и origin соседнего chunk. Production код пока не менялся.
+- Диагностический commit: 39ff0b709b32edb9e358e8f3e56301c0c1e27bab. Ожидается повторный CI; причина ещё не установлена.
