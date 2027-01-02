@@ -1427,7 +1427,7 @@ func _test_terrain_collision_physics() -> bool:
 	var space := root.get_world_3d().direct_space_state
 	var bottom_query := PhysicsRayQueryParameters3D.create(Vector3(1.5, 1.0, 1.5), Vector3(1.5, -1.0, 1.5))
 	bottom_query.exclude = [stander.get_rid(), digger.get_rid()]
-	var bottom_hit := space.intersect_ray(bottom_query)
+	var bottom_hit: Dictionary = space.intersect_ray(bottom_query)
 	if bottom_hit.is_empty() or absf(float(bottom_hit.position.y)) > 0.02:
 		_fail("Raycast did not hit the actual bottom of the terrain cavity.")
 		return false
@@ -1570,7 +1570,7 @@ func _test_terrain_collision_rebuild() -> bool:
 			_fail("Replacing a live collision shape did not expose the new cavity bottom.")
 			return false
 		var neighbor_query := PhysicsRayQueryParameters3D.create(Vector3(7.5, 3.0, 8.5), Vector3(7.5, -1.0, 8.5))
-		var neighbor_hit := space.intersect_ray(neighbor_query)
+		var neighbor_hit: Dictionary = space.intersect_ray(neighbor_query)
 		if neighbor_hit.is_empty() or absf(float(neighbor_hit.position.y) - 2.0) > 0.02:
 			_fail("Replacing a live collision shape altered an adjacent intact terrain cell.")
 			return false
@@ -1747,7 +1747,7 @@ func _test_terrain_dig_transaction(world) -> bool:
 		_fail("Digging did not replace the live chunk HeightMap collision with concave cell collision.")
 		return false
 	await physics_frame
-	var space := world.get_world_3d().direct_space_state
+	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var bottom_query := PhysicsRayQueryParameters3D.create(Vector3(2.5, 4.0, 2.5), Vector3(2.5, -1.0, 2.5))
 	bottom_query.exclude = [player.get_rid()]
 	var bottom_hit := space.intersect_ray(bottom_query)
