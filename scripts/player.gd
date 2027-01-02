@@ -173,7 +173,13 @@ func get_screen_interaction_target(point: Vector2) -> Dictionary:
 			"resource_id": String(collider.get_meta("resource_id", ""))
 		}
 	if collider is Node and collider.is_in_group("terrain_ground"):
-		return {"kind": "ground", "position": hit.get("position", Vector3.ZERO)}
+		var ground_position: Vector3 = hit.get("position", Vector3.ZERO)
+		return {
+			"kind": "ground",
+			"position": ground_position,
+			"normal": hit.get("normal", Vector3.UP),
+			"terrain_cell": Vector2i(floori(ground_position.x), floori(ground_position.z))
+		}
 	if collider is Node and collider.is_in_group("villager_npc"):
 		return {
 			"kind": "npc",
@@ -260,6 +266,30 @@ func interact_with_tree(tree_cell: Vector2i) -> bool:
 		push_error("INVENTORY_TRANSACTION_FAILED: committed wood inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Получено: древесина ×3"
+	return true
+
+
+func interact_with_terrain_cell(cell: Vector2i) -> bool:
+	var world := get_parent()
+	if world == null or not world.has_method("can_dig_terrain_cell") or not world.has_method("commit_terrain_dig"):
+		last_interaction_message = "Копание недоступно"
+		return false
+	if not bool(world.call("can_dig_terrain_cell", cell)):
+		last_interaction_message = "Здесь нельзя копать"
+		return false
+	var candidate := _copy_inventory_state()
+	if candidate == null or not candidate.can_add_item("dirt", 1):
+		last_interaction_message = "Нет места для земли"
+		return false
+	if candidate.add_item("dirt", 1) != 0:
+		return false
+	if not bool(world.call("commit_terrain_dig", cell, candidate.to_dict())):
+		last_interaction_message = "Не удалось выкопать или сохранить землю"
+		return false
+	if not inventory_state.load_dict(candidate.to_dict()):
+		push_error("INVENTORY_TRANSACTION_FAILED: committed dirt inventory could not be applied in memory.")
+		return false
+	last_interaction_message = "Получено: земля ×1"
 	return true
 
 
