@@ -1489,3 +1489,13 @@
 - Причина: activate_world очищал прежние state dictionaries, но после добавления removed_terrain_cells новый словарь не был добавлен в reset sequence. В результате выемки предыдущего мира временно протекали в новый мир.
 - Исправлено: activate_world теперь очищает removed_terrain_cells перед загрузкой delta выбранного мира. Добавленный test проверяет отсутствие terrain removal в beta и восстановление двух выемок при возврате в ci_smoke_test.
 - Коммит исправления: 7574c32e44104a2f5378bde8395cab83343af8a9. Повторный Godot CI обязателен.
+
+
+## 2027-01-02 — Terrain transaction recovery + per-world isolation: PASS
+
+- Исправленный commit 7574c32e44104a2f5378bde8395cab83343af8a9 прошёл Godot validation run 409 / ID 53262091577 — SUCCESS.
+- Job log подтверждает все terrain markers, включая SMOKE_TERRAIN_DIG_TRANSACTION_OK и SMOKE_TEST_OK.
+- Gameplay transaction journal backup теперь реально восстанавливает removed_terrain_cells; legacy transaction без секции также остаётся валидным.
+- При переключении ci_smoke_test → ci_world_beta список removed_terrain_cells очищается; при возврате в ci_smoke_test восстанавливаются выемки 2,2 и 3,3. Ошибка была в неполном reset sequence activate_world; исправлена.
+- Android debug export run 128 / ID 53262091561 на момент записи ещё выполняется.
+- Статус: базовое копание в runtime, UI, transaction, persistence/reload, crash recovery и per-world isolation подтверждены Godot headless CI. Следующая проверка — фактическое dig transaction на границе чанка, чтобы проверить targeted update обоих существующих chunk nodes; затем регрессии инструмента/контекста и Android export.
