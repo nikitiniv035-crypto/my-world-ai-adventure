@@ -1760,6 +1760,29 @@ func _test_terrain_dig_transaction(world) -> bool:
 	if player.inventory_state.count_item("dirt") != 1:
 		_fail("Terrain digging did not award exactly one dirt item.")
 		return false
+	if not world._is_navigation_blocked_cell(first_cell):
+		_fail("A dug terrain cell was not marked as blocked for navigation.")
+		return false
+	var bypass_path: PackedVector3Array = world.find_path(
+		Vector3(1.5, 2.0, 2.5), Vector3(3.5, 2.0, 2.5)
+	)
+	if bypass_path.is_empty():
+		_fail("A* could not find a route around the newly dug terrain cell.")
+		return false
+	for waypoint in bypass_path:
+		if floori(waypoint.x) == first_cell.x and floori(waypoint.z) == first_cell.y:
+			_fail("A* routed through the newly dug terrain cell.")
+			return false
+	var redirected_path: PackedVector3Array = world.find_path(
+		Vector3(1.5, 2.0, 2.5), Vector3(2.5, 2.0, 2.5)
+	)
+	if redirected_path.is_empty():
+		_fail("A* did not redirect a destination placed inside the dug cell.")
+		return false
+	var redirected_goal := redirected_path[redirected_path.size() - 1]
+	if floori(redirected_goal.x) == first_cell.x and floori(redirected_goal.z) == first_cell.y:
+		_fail("A* retained a final waypoint inside the dug cell.")
+		return false
 
 	var center_chunk := world.loaded_chunks.get(Vector2i.ZERO) as StaticBody3D
 	if center_chunk == null:
