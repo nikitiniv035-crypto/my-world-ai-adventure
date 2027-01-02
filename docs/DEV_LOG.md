@@ -1600,3 +1600,12 @@
 - Godot validation run 447 / ID 53263961326 завершился FAILURE только на проверке изменения угла руки после await physics_frame. Production animation code запускалась, но тест считывал rotation сразу после сигнала physics_frame, который в Godot отправляется до вызовов Node._physics_process.
 - Исправлено: тест ожидает два physics_frame, чтобы дождаться выполнения _physics_process и обновления pivot rotation; проверка завершения one-shot animation остаётся.
 - Коммит исправления: 67ec9414f6017c7f0a9585bde5fd28cc11928a10. Повторный CI обязателен.
+
+
+## 2027-01-02 — Procedural interaction animation: PASS
+
+- Исправленный smoke commit 67ec9414f6017c7f0a9585bde5fd28cc11928a10 прошёл Godot validation run 451 / ID 53264085502 — SUCCESS.
+- Job log подтверждает все terrain markers, SMOKE_TERRAIN_DIG_TRANSACTION_OK и SMOKE_TEST_OK.
+- Тест подтвердил: успешное копание запускает one-shot animation; arm pivot изменяется после выполнения physics callback; анимация завершается и возвращается к idle. Animation overlays idle/walk/run и применяется к dig/chop/collect/place.
+- Предыдущий FAIL run447 был только timing issue теста: physics_frame сигнал происходит до Node._physics_process; ожидание второго physics_frame устранило гонку. Production code не менялся для этого исправления.
+- Android ARM64 export run 140 / ID 53264085436 на момент записи ещё выполняется.
