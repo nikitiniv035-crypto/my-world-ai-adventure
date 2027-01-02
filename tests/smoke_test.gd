@@ -1461,13 +1461,12 @@ func _test_terrain_mesh_build_cost() -> bool:
 		timings[scenario_name] = Time.get_ticks_usec() - started
 		vertex_totals[scenario_name] = total_vertices
 
-	print(
+	print((
 		"SMOKE_TERRAIN_BUILD_BENCHMARK: chunks=9 chunk_size=16 "
 		+ "intact_us=%d sparse_us=%d dense_us=%d "
 		+ "intact_vertices=%d sparse_vertices=%d dense_vertices=%d"
-		% [
-			int(timings["intact"]), int(timings["sparse"]), int(timings["dense"]),
-			int(vertex_totals["intact"]), int(vertex_totals["sparse"]), int(vertex_totals["dense"])
-		]
-	)
+	) % [
+		int(timings["intact"]), int(timings["sparse"]), int(timings["dense"]),
+		int(vertex_totals["intact"]), int(vertex_totals["sparse"]), int(vertex_totals["dense"])
+	])
 	return true
