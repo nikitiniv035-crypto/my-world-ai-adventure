@@ -1294,3 +1294,14 @@
 - Job log показал, что raycast из точки над дном пересекал CharacterBody3D, стоящий в самой выемке, прежде чем достичь ConcavePolygonShape3D. Это ошибка изоляции тестового запроса, а не свидетельство отсутствия коллизии дна.
 - Оба raycast запроса теперь исключают RID двух тестовых CharacterBody3D, чтобы проверять именно terrain collider. Изменён только tests/smoke_test.gd.
 - Коммит исправления: e4812056c0017670c38a8958ee256506a45838f9. Повторный Godot CI обязателен; физика остаётся неподтверждённой до успешного результата и анализа логов.
+
+
+## 2027-01-02 — Concave terrain collision physics smoke test: PASS
+
+- Исправленный тестовый commit e4812056c0017670c38a8958ee256506a45838f9 прошёл Godot validation run 336 / ID 53259666450 — SUCCESS.
+- Изучен job log: подтверждены маркеры SMOKE_TERRAIN_CELL_MESH_OK, SMOKE_TERRAIN_CONCAVE_PHYSICS_OK и SMOKE_TEST_OK. Импорт/parse, запуск основной сцены, gameplay transaction recovery и полный smoke suite завершились успешно.
+- Физический тест подтвердил в headless Linux/Godot 4.3: CharacterBody3D остаётся на нетронутой поверхности; второй CharacterBody3D падает через удалённую ячейку и приземляется на нижнюю грань; raycast находит дно и открытую вертикальную стенку. Для raycast исключены RID тестовых персонажей, чтобы запросы проверяли именно terrain collider.
+- Документационные commits после исправления также прошли Godot validation run 337 / ID 53259687761 — SUCCESS.
+- Это подтверждает корректность базовой физической модели concave collision в автоматизированной сцене. Не подтверждены Android runtime, производительность/стоимость перестройки чанков, устойчивость на реальном сенсорном устройстве и Xiaomi 14T.
+- Android debug export run 103 / ID 53259666445 на commit e4812056c0017670c38a8958ee256506a45838f9 на момент записи ещё выполняется; дождаться результата.
+- Следующий этап: технически оценить стоимость генерации и пересборки чанков 16×16 с concave mesh/collision, включая границы соседних чанков и объём памяти. Затем спроектировать интеграцию sparse removed-cell state в world delta и transaction protocol. Runtime world.gd пока не менялся.
