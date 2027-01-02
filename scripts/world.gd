@@ -594,6 +594,10 @@ func _is_generated_tree_cell(cell: Vector2i) -> bool:
 	return hash_value % 127 == 0
 
 
+func _is_navigation_blocked_cell(cell: Vector2i) -> bool:
+	return removed_terrain_cells.has(_obstacle_key(cell)) or _is_obstacle_cell(cell)
+
+
 func _is_obstacle_cell(cell: Vector2i) -> bool:
 	if _is_village_building_cell(cell):
 		return true
@@ -833,6 +837,8 @@ func commit_terrain_dig(cell: Vector2i, inventory_snapshot: Dictionary) -> bool:
 		return false
 
 	removed_terrain_cells = next_removed
+	if player != null and is_instance_valid(player) and player.has_method("reset_navigation"):
+		player.reset_navigation()
 	for chunk_coords in prepared_chunks.keys():
 		var prepared: Dictionary = prepared_chunks[chunk_coords]
 		var chunk := prepared["chunk"] as StaticBody3D
@@ -990,7 +996,8 @@ func _create_tree(parent: Node3D, local_x: int, local_z: int, world_cell: Vector
 
 func find_path(from_position: Vector3, to_position: Vector3) -> PackedVector3Array:
 	var start := Vector2i(floori(from_position.x), floori(from_position.z))
-	var goal := Vector2i(floori(to_position.x), floori(to_position.z))
+	var requested_goal := Vector2i(floori(to_position.x), floori(to_position.z))
+	var goal := requested_goal
 
 	if not _is_inside_world(start) or not _is_inside_world(goal):
 		return PackedVector3Array()
@@ -999,6 +1006,9 @@ func find_path(from_position: Vector3, to_position: Vector3) -> PackedVector3Arr
 	goal = _nearest_walkable_cell(goal, 4)
 	if not _is_inside_world(start) or not _is_inside_world(goal):
 		return PackedVector3Array()
+	var resolved_destination := to_position
+	if goal != requested_goal:
+		resolved_destination = Vector3(goal.x + 0.5, _cell_height(goal), goal.y + 0.5)
 
 	var open_heap: Array = []
 	var came_from: Dictionary = {}
@@ -1015,23 +1025,23 @@ func find_path(from_position: Vector3, to_position: Vector3) -> PackedVector3Arr
 		if closed.has(current):
 			continue
 		if current == goal:
-			return _reconstruct_path(came_from, start, goal, to_position)
+			return _reconstruct_path(came_from, start, goal, resolved_destination)
 
 		closed[current] = true
 		expansions += 1
 
 		for offset in NEIGHBORS:
 			var next: Vector2i = current + offset
-			if not _is_inside_world(next) or _is_obstacle_cell(next) or closed.has(next):
+			if not _is_inside_world(next) or _is_navigation_blocked_cell(next) or closed.has(next):
 				continue
 			if absf(_cell_height(next) - _cell_height(current)) > MAX_WALKABLE_STEP:
 				continue
 
 			var diagonal: bool = offset.x != 0 and offset.y != 0
 			if diagonal:
-				if _is_obstacle_cell(current + Vector2i(offset.x, 0)):
+				if _is_navigation_blocked_cell(current + Vector2i(offset.x, 0)):
 					continue
-				if _is_obstacle_cell(current + Vector2i(0, offset.y)):
+				if _is_navigation_blocked_cell(current + Vector2i(0, offset.y)):
 					continue
 
 			var step_cost := 1.41421356 if diagonal else 1.0
@@ -1059,7 +1069,7 @@ func _is_inside_world(cell: Vector2i) -> bool:
 
 
 func _nearest_walkable_cell(origin: Vector2i, radius: int) -> Vector2i:
-	if not _is_obstacle_cell(origin):
+	if not _is_navigation_blocked_cell(origin):
 		return origin
 
 	for distance in range(1, radius + 1):
@@ -1068,7 +1078,7 @@ func _nearest_walkable_cell(origin: Vector2i, radius: int) -> Vector2i:
 				if absi(x) != distance and absi(z) != distance:
 					continue
 				var candidate := origin + Vector2i(x, z)
-				if _is_inside_world(candidate) and not _is_obstacle_cell(candidate):
+				if _is_inside_world(candidate) and not _is_navigation_blocked_cell(candidate):
 					return candidate
 	return Vector2i(999999, 999999)
 
