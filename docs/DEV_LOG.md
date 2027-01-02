@@ -1427,3 +1427,10 @@
 - Добавлен smoke test: modified chunk и соседний chunk по границе X=16 должны получить ConcavePolygonShape3D, удалённый от выемки chunk остаётся на HeightMapShape3D; проверяется нулевой offset concave shape и наличие секции в world delta snapshot.
 - Коммиты: 6a4f3ecbd9b8b30abf972a509bbfe9acffcbe1f1 (runtime conditional generation), 69796fe59da15885c3499d607a1d83cd59f57cfa (test), ea5c6c693e7092df5e0b90022f330b75fbd80526 (dynamic world reference in test).
 - Статус: реализовано, ожидает Godot CI. Dig action, targeted live chunk update, transaction и persistence round-trip ещё не подключены.
+
+
+## 2027-01-02 — Исправление async/type annotations runtime chunk test
+
+- Godot validation run 386 / ID 53261236963 на commit ea5c6c693e7092df5e0b90022f330b75fbd80526 завершился FAILURE на этапе import/parse: smoke test вызывал coroutine без await и пытался вывести тип результатов динамического вызова _create_chunk.
+- Исправлено: тест вызывается через await; результаты dynamic call явно приводятся к StaticBody3D; collision shapes объявлены как Shape3D; динамическое состояние world задаётся через set().
+- Коммит исправления: f5a0bbf1aa518e2b742c865fe872f81580c8b76b. Production runtime code не менялся.
