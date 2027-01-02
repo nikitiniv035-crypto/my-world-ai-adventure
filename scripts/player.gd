@@ -19,6 +19,10 @@ var is_running := false
 var touch_direction := Vector2.ZERO
 var last_interaction_message := ""
 var _animation_time := 0.0
+var _interaction_animation_time := 0.0
+var _interaction_animation_duration := 0.36
+var _interaction_animation_active := false
+var _interaction_animation_kind := "interact"
 var _left_arm_pivot: Node3D
 var _right_arm_pivot: Node3D
 var _left_leg_pivot: Node3D
@@ -99,12 +103,35 @@ func _update_character_animation(delta: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.35
 	var animation_rate := 11.0 if is_running and moving else (8.0 if moving else 1.8)
 	var swing := sin(_animation_time * animation_rate) * (0.62 if is_running and moving else (0.48 if moving else 0.025))
+	var action_swing := 0.0
+	var action_strength := 0.9
+	if _interaction_animation_active:
+		_interaction_animation_time += delta
+		var progress := clampf(_interaction_animation_time / _interaction_animation_duration, 0.0, 1.0)
+		action_swing = sin(progress * PI)
+		match _interaction_animation_kind:
+			"dig":
+				action_strength = 1.15
+			"chop":
+				action_strength = 1.35
+			"place":
+				action_strength = 0.75
+			"collect":
+				action_strength = 0.65
+		if progress >= 1.0:
+			_interaction_animation_active = false
 	if _left_arm_pivot != null and _right_arm_pivot != null:
-		_left_arm_pivot.rotation.x = swing
-		_right_arm_pivot.rotation.x = -swing
+		_left_arm_pivot.rotation.x = swing + action_swing * action_strength * 0.3
+		_right_arm_pivot.rotation.x = -swing - action_swing * action_strength
 	if _left_leg_pivot != null and _right_leg_pivot != null:
 		_left_leg_pivot.rotation.x = -swing * 0.72
 		_right_leg_pivot.rotation.x = swing * 0.72
+
+
+func play_interaction_animation(action_kind: String = "interact") -> void:
+	_interaction_animation_time = 0.0
+	_interaction_animation_kind = action_kind
+	_interaction_animation_active = true
 
 
 func _create_inventory_state() -> RefCounted:
@@ -241,6 +268,7 @@ func place_block_at_cell(block_cell: Vector3i) -> bool:
 		push_error("INVENTORY_TRANSACTION_FAILED: committed block inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Блок размещён"
+	play_interaction_animation("place")
 	return true
 
 func place_block_at_target(target: Dictionary) -> bool:
@@ -266,6 +294,7 @@ func interact_with_tree(tree_cell: Vector2i) -> bool:
 		push_error("INVENTORY_TRANSACTION_FAILED: committed wood inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Получено: древесина ×3"
+	play_interaction_animation("chop")
 	return true
 
 
@@ -290,6 +319,7 @@ func interact_with_terrain_cell(cell: Vector2i) -> bool:
 		push_error("INVENTORY_TRANSACTION_FAILED: committed dirt inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Получено: земля ×1"
+	play_interaction_animation("dig")
 	return true
 
 
@@ -310,6 +340,7 @@ func interact_with_rock(resource_id: String) -> bool:
 		push_error("INVENTORY_TRANSACTION_FAILED: committed stone inventory could not be applied in memory.")
 		return false
 	last_interaction_message = "Получено: камень ×2"
+	play_interaction_animation("collect")
 	return true
 
 
