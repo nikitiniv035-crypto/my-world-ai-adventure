@@ -1836,15 +1836,20 @@ func _test_terrain_dig_transaction(world) -> bool:
 		_fail("Digging at the chunk boundary did not rebuild the adjacent chunk collision.")
 		return false
 	await physics_frame
+	var boundary_space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
+	var right_faces := (right_collision.shape as ConcavePolygonShape3D).get_faces()
+	if right_faces.is_empty() or right_collision.position != Vector3.ZERO:
+		_fail("Boundary neighbor collision geometry is empty or incorrectly offset (faces=%d offset=%s)." % [right_faces.size(), str(right_collision.position)])
+		return false
 	var boundary_bottom_query := PhysicsRayQueryParameters3D.create(Vector3(15.5, 4.0, 8.5), Vector3(15.5, -1.0, 8.5))
 	boundary_bottom_query.exclude = [player.get_rid()]
-	var boundary_bottom_hit: Dictionary = space.intersect_ray(boundary_bottom_query)
+	var boundary_bottom_hit: Dictionary = boundary_space.intersect_ray(boundary_bottom_query)
 	if boundary_bottom_hit.is_empty() or absf(float(boundary_bottom_hit.position.y)) > 0.02:
 		_fail("Boundary dig did not expose its bottom surface.")
 		return false
 	var boundary_neighbor_query := PhysicsRayQueryParameters3D.create(Vector3(16.5, 4.0, 8.5), Vector3(16.5, -1.0, 8.5))
 	boundary_neighbor_query.exclude = [player.get_rid()]
-	var boundary_neighbor_hit: Dictionary = space.intersect_ray(boundary_neighbor_query)
+	var boundary_neighbor_hit: Dictionary = boundary_space.intersect_ray(boundary_neighbor_query)
 	var expected_boundary_height: float = world._cell_height(Vector2i(16, 8))
 	if boundary_neighbor_hit.is_empty() or absf(float(boundary_neighbor_hit.position.y) - expected_boundary_height) > 0.02:
 		_fail("Boundary dig altered the adjacent intact cell in the neighboring chunk (expected=%f hit=%s chunk_origin=%s)." % [
@@ -1854,7 +1859,7 @@ func _test_terrain_dig_transaction(world) -> bool:
 		])
 		return false
 	var boundary_wall_query := PhysicsRayQueryParameters3D.create(Vector3(15.5, 1.0, 8.5), Vector3(16.5, 1.0, 8.5))
-	var boundary_wall_hit: Dictionary = space.intersect_ray(boundary_wall_query)
+	var boundary_wall_hit: Dictionary = boundary_space.intersect_ray(boundary_wall_query)
 	if boundary_wall_hit.is_empty() or absf(float(boundary_wall_hit.position.x) - 16.0) > 0.02:
 		_fail("Boundary dig did not create the exposed wall in the neighboring chunk.")
 		return false
