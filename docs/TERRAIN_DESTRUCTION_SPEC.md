@@ -240,3 +240,10 @@ Godot validation run 409 / ID 53262091577 — SUCCESS. Transaction journal backu
 
 
 Добавлен end-to-end test копания на границе чанков: удаляется cell (15,8) в chunk (0,0), одновременно обновляется соседний chunk (1,0); raycast проверяет дно, сохранность соседней поверхности и новую боковую стенку на X=16. Ожидает CI.
+
+
+## Live cross-chunk dig — PASS
+
+Godot validation run 425 / ID 53262897756 — SUCCESS. При копании cell (15,8) обновляются два загруженных чанка. Raycast подтверждает дно, соседнюю верхнюю поверхность и боковую стенку на границе X=16.
+
+Для надёжного обновления PhysicsServer в runtime теперь заменяется сам CollisionShape3D node (старый удаляется, новый добавляется с подготовленным ConcavePolygonShape3D); StaticBody3D, TerrainMesh node, деревья и placed blocks остаются. Простая замена только shape resource у второго активного соседнего тела в эксперименте не обновляла raycast collision, хотя resource содержал faces.
