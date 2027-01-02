@@ -85,7 +85,7 @@
 
 ## Технический прототип
 
-Smoke test для raycastable Area3D добавлен в tests/smoke_test.gd (marker SMOKE_WORLD_PICKUP_AREA_RAYCAST_OK), ожидает Godot CI. До успешного теста runtime-архитектуру не подключать.
+Smoke test для raycastable Area3D в tests/smoke_test.gd (marker SMOKE_WORLD_PICKUP_AREA_RAYCAST_OK) прошёл Godot run 460 / ID 53264565295 — SUCCESS. Area3D с CollisionShape3D обнаруживается raycast при collide_with_areas=true без физической блокировки игрока. Android ARM64 debug export run 141 PASS; APK не устанавливался. Runtime persistence/chunk streaming/transaction/UI ещё не реализованы.
 
 ## Открытые ограничения
 
