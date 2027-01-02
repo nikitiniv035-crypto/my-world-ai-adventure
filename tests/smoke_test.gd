@@ -1446,23 +1446,27 @@ func _test_terrain_mesh_build_cost() -> bool:
 	var timings: Dictionary = {}
 	var vertex_totals: Dictionary = {}
 	for scenario_name in ["intact", "sparse", "dense"]:
-		var started := Time.get_ticks_usec()
-		var total_vertices := 0
-		for origin in chunk_origins:
-			var built := TerrainCellMeshBuilder.build_chunk(
-				16, origin, heights, scenarios[scenario_name]
-			)
-			if built.is_empty():
-				_fail("Terrain chunk benchmark failed to build scenario %s." % scenario_name)
-				return false
-			var mesh := built["mesh"] as ArrayMesh
-			var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-			total_vertices += vertices.size()
-		timings[scenario_name] = Time.get_ticks_usec() - started
-		vertex_totals[scenario_name] = total_vertices
+		var samples: Array[int] = []
+		for repeat in range(5):
+			var started := Time.get_ticks_usec()
+			var total_vertices := 0
+			for origin in chunk_origins:
+				var built := TerrainCellMeshBuilder.build_chunk(
+					16, origin, heights, scenarios[scenario_name]
+				)
+				if built.is_empty():
+					_fail("Terrain chunk benchmark failed to build scenario %s." % scenario_name)
+					return false
+				var mesh := built["mesh"] as ArrayMesh
+				var vertices: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				total_vertices += vertices.size()
+			samples.append(Time.get_ticks_usec() - started)
+			vertex_totals[scenario_name] = total_vertices
+		samples.sort()
+		timings[scenario_name] = samples[2]
 
 	print((
-		"SMOKE_TERRAIN_BUILD_BENCHMARK: chunks=9 chunk_size=16 "
+		"SMOKE_TERRAIN_BUILD_BENCHMARK: chunks=9 chunk_size=16 repeats=5 median "
 		+ "intact_us=%d sparse_us=%d dense_us=%d "
 		+ "intact_vertices=%d sparse_vertices=%d dense_vertices=%d"
 	) % [
