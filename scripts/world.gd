@@ -183,7 +183,9 @@ func _update_chunks(center: Vector2i) -> void:
 			var key := Vector2i(chunk_x, chunk_z)
 			wanted_chunks[key] = true
 			if not loaded_chunks.has(key):
-				loaded_chunks[key] = _create_chunk(chunks_root, chunk_x, chunk_z)
+				var created_chunk: StaticBody3D = _create_chunk(chunks_root, chunk_x, chunk_z)
+				if created_chunk != null:
+					loaded_chunks[key] = created_chunk
 
 	for key in loaded_chunks.keys():
 		if not wanted_chunks.has(key):
@@ -331,6 +333,57 @@ func _create_chunk(parent: Node3D, chunk_x: int, chunk_z: int) -> StaticBody3D:
 			_create_placed_block(ground, block_cell, String(placed_blocks[block_key]), origin_x, origin_z)
 
 	return ground
+
+
+func _terrain_chunk_coordinates(cell: Vector2i) -> Vector2i:
+	return Vector2i(
+		floori(float(cell.x) / CHUNK_SIZE),
+		floori(float(cell.y) / CHUNK_SIZE)
+	)
+
+
+func _terrain_affected_chunk_coordinates(cell: Vector2i) -> Array[Vector2i]:
+	var center := _terrain_chunk_coordinates(cell)
+	var local_x := cell.x - center.x * CHUNK_SIZE
+	var local_z := cell.y - center.y * CHUNK_SIZE
+	var result: Array[Vector2i] = [center]
+	if local_x == 0:
+		result.append(center + Vector2i(-1, 0))
+	elif local_x == CHUNK_SIZE - 1:
+		result.append(center + Vector2i(1, 0))
+	if local_z == 0:
+		result.append(center + Vector2i(0, -1))
+	elif local_z == CHUNK_SIZE - 1:
+		result.append(center + Vector2i(0, 1))
+	return result
+
+
+func _build_terrain_chunk_geometry(chunk_coords: Vector2i, removed_snapshot: Dictionary) -> Dictionary:
+	var origin_x := chunk_coords.x * CHUNK_SIZE
+	var origin_z := chunk_coords.y * CHUNK_SIZE
+	var heights := PackedFloat32Array()
+	for z in range(CHUNK_SIZE + 1):
+		for x in range(CHUNK_SIZE + 1):
+			heights.append(_vertex_height(origin_x + x, origin_z + z))
+	return TerrainCellMeshBuilder.build_chunk(
+		CHUNK_SIZE,
+		Vector2i(origin_x, origin_z),
+		heights,
+		removed_snapshot,
+		ground_material,
+		Vector2i(MIN_CHUNK * CHUNK_SIZE, MIN_CHUNK * CHUNK_SIZE),
+		Vector2i((MAX_CHUNK + 1) * CHUNK_SIZE, (MAX_CHUNK + 1) * CHUNK_SIZE)
+	)
+
+
+func can_dig_terrain_cell(cell: Vector2i) -> bool:
+	if not _is_inside_world(cell):
+		return false
+	if removed_terrain_cells.has(_obstacle_key(cell)):
+		return false
+	if _is_obstacle_cell(cell):
+		return false
+	return _cell_height(cell) > TerrainCellMeshBuilder.BOTTOM_Y + 0.1
 
 
 func _chunk_requires_terrain_cell_mesh(chunk_x: int, chunk_z: int) -> bool:
@@ -739,6 +792,55 @@ func harvest_rock_at(resource_id: String) -> bool:
 		var rock := village_root.get_node_or_null("Rock_" + resource_id)
 		if rock != null:
 			rock.queue_free()
+	return true
+
+
+func commit_terrain_dig(cell: Vector2i, inventory_snapshot: Dictionary) -> bool:
+	if not can_dig_terrain_cell(cell):
+		return false
+	var next_removed := removed_terrain_cells.duplicate(true)
+	next_removed[_obstacle_key(cell)] = true
+	var next_delta := _world_delta_snapshot()
+	next_delta["removed_terrain_cells"] = next_removed
+
+	var prepared_chunks: Dictionary = {}
+	var center_chunk := _terrain_chunk_coordinates(cell)
+	for chunk_coords in _terrain_affected_chunk_coordinates(cell):
+		if not loaded_chunks.has(chunk_coords):
+			continue
+		var chunk := loaded_chunks[chunk_coords] as StaticBody3D
+		if chunk == null or not is_instance_valid(chunk):
+			continue
+		var terrain_mesh := chunk.get_node_or_null("TerrainMesh") as MeshInstance3D
+		var collision := chunk.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if terrain_mesh == null or collision == null:
+			return false
+		var geometry := _build_terrain_chunk_geometry(chunk_coords, next_removed)
+		if geometry.is_empty():
+			return false
+		prepared_chunks[chunk_coords] = {
+			"mesh_node": terrain_mesh,
+			"collision_node": collision,
+			"mesh": geometry["mesh"],
+			"collision": geometry["collision"]
+		}
+	if not prepared_chunks.has(center_chunk):
+		return false
+
+	if not _commit_inventory_transaction(next_delta, inventory_snapshot):
+		return false
+
+	removed_terrain_cells = next_removed
+	for chunk_coords in prepared_chunks.keys():
+		var prepared: Dictionary = prepared_chunks[chunk_coords]
+		var mesh_node := prepared["mesh_node"] as MeshInstance3D
+		var collision_node := prepared["collision_node"] as CollisionShape3D
+		if not is_instance_valid(mesh_node) or not is_instance_valid(collision_node):
+			push_error("TERRAIN_DIG_APPLY_FAILED: a prepared chunk node disappeared after commit.")
+			continue
+		mesh_node.mesh = prepared["mesh"] as ArrayMesh
+		collision_node.shape = prepared["collision"] as ConcavePolygonShape3D
+		collision_node.position = Vector3.ZERO
 	return true
 
 
