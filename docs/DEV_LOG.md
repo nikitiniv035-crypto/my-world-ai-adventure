@@ -1499,3 +1499,11 @@
 - При переключении ci_smoke_test → ci_world_beta список removed_terrain_cells очищается; при возврате в ci_smoke_test восстанавливаются выемки 2,2 и 3,3. Ошибка была в неполном reset sequence activate_world; исправлена.
 - Android debug export run 128 / ID 53262091561 на момент записи ещё выполняется.
 - Статус: базовое копание в runtime, UI, transaction, persistence/reload, crash recovery и per-world isolation подтверждены Godot headless CI. Следующая проверка — фактическое dig transaction на границе чанка, чтобы проверить targeted update обоих существующих chunk nodes; затем регрессии инструмента/контекста и Android export.
+
+
+## 2027-01-02 — End-to-end dig on chunk boundary test added
+
+- Добавлен тест реального commit_terrain_dig для ячейки (15,8), расположенной у правой границы чанка (0,0). Проверяется, что одновременно обновляются chunk (0,0) и соседний chunk (1,0).
+- После physics_frame raycast должен попадать в дно Y=0, соседняя ячейка второго чанка должна сохранять верх Y=2, а горизонтальный raycast должен находить новую боковую стенку на X=16.
+- Проверяется дополнительная награда dirt ×1; per-world test теперь также ожидает восстановление removed cell (15,8).
+- Коммит: bc7958edfe5bcb3932397f72f001d5f2856a4e51. Ожидается Godot CI.
