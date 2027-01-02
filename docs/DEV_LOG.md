@@ -1416,3 +1416,14 @@
 - Benchmark этого runner sample: builder median intact 14,146 мкс, sparse 14,262 мкс, dense 14,253 мкс; live replacement 14,246 мкс. Между CI runs видна заметная вариативность runner; эти цифры только диагностические.
 - Storage extension commits b5b4704/26f0500/cc717c0/dce102b0 прошли соответствующие Godot validation runs 367–370 SUCCESS; старые transaction snapshots без removed_terrain_cells принимаются, корректный Dictionary принимается, неверный тип отклоняется.
 - Следующий шаг: условно подключить TerrainCellMeshBuilder к create_chunk и targeted update текущих чанков, сохранив HeightMap путь для обычных чанков, деревья/placed blocks и world-boundary geometry. Затем добавить digging action и transaction.
+
+
+## 2027-01-02 — Conditional runtime terrain chunk generation (CI ожидается)
+
+- В scripts/world.gd подключён TerrainCellMeshBuilder в _create_chunk. Нетронутые чанки по-прежнему используют исходный SurfaceTool + HeightMapShape3D; чанк с удалённой ячейкой или ячейкой в одноклеточной граничной полосе использует builder + ConcavePolygonShape3D.
+- Для modified chunk collision offset становится Vector3.ZERO, поскольку builder геометрия локальна от (0,0); для HeightMap сохраняется прежний center offset.
+- Генерация modified chunk передаёт глобальные removed_terrain_cells и реальные границы мира (-128..128), поэтому builder учитывает соседние чанки и сохраняет внешние стены.
+- Деревья и placed blocks создаются теми же существующими циклами после terrain mesh/collision; они не удаляются при initial build.
+- Добавлен smoke test: modified chunk и соседний chunk по границе X=16 должны получить ConcavePolygonShape3D, удалённый от выемки chunk остаётся на HeightMapShape3D; проверяется нулевой offset concave shape и наличие секции в world delta snapshot.
+- Коммиты: 6a4f3ecbd9b8b30abf972a509bbfe9acffcbe1f1 (runtime conditional generation), 69796fe59da15885c3499d607a1d83cd59f57cfa (test), ea5c6c693e7092df5e0b90022f330b75fbd80526 (dynamic world reference in test).
+- Статус: реализовано, ожидает Godot CI. Dig action, targeted live chunk update, transaction и persistence round-trip ещё не подключены.
