@@ -137,6 +137,8 @@ func _run_tests() -> void:
 	print("SMOKE_GAMEPLAY_TRANSACTION_RECOVERY_OK")
 	if not _test_terrain_cell_mesh_builder():
 		return
+	if not await _test_terrain_collision_physics():
+		return
 
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if packed_scene == null:
@@ -1346,3 +1348,71 @@ func _count_triangles_with_all_y(vertices: PackedVector3Array, target_y: float) 
 func _fail(message: String) -> void:
 	push_error("SMOKE_TEST_FAILED: " + message)
 	quit(1)
+
+
+func _test_terrain_collision_physics() -> bool:
+	var heights := PackedFloat32Array()
+	for index in range(16):
+		heights.append(2.0)
+	var built := TerrainCellMeshBuilder.build_chunk(3, Vector2i.ZERO, heights, {"1,1": true})
+	if built.is_empty():
+		_fail("Physics spike could not build the terrain collision prototype.")
+		return false
+
+	var terrain_body := StaticBody3D.new()
+	terrain_body.name = "TerrainPhysicsSpike"
+	var terrain_collision := CollisionShape3D.new()
+	terrain_collision.shape = built["collision"]
+	terrain_body.add_child(terrain_collision)
+	root.add_child(terrain_body)
+
+	var stander := _create_physics_spike_character("TerrainStandProbe", Vector3(0.5, 4.0, 0.5))
+	var digger := _create_physics_spike_character("TerrainDigProbe", Vector3(1.5, 4.0, 1.5))
+	root.add_child(stander)
+	root.add_child(digger)
+
+	for frame in range(180):
+		for actor in [stander, digger]:
+			actor.velocity.y -= 9.8 / 60.0
+			actor.move_and_slide()
+		await physics_frame
+
+	if not stander.is_on_floor() or absf(stander.global_position.y - 2.4) > 0.12:
+		_fail("CharacterBody3D did not remain supported by the intact terrain surface (y=%f)." % stander.global_position.y)
+		return false
+	if not digger.is_on_floor() or absf(digger.global_position.y - 0.4) > 0.12:
+		_fail("CharacterBody3D did not fall into the removed cell and land on its bottom (y=%f)." % digger.global_position.y)
+		return false
+
+	var space := root.get_world_3d().direct_space_state
+	var bottom_query := PhysicsRayQueryParameters3D.create(Vector3(1.5, 1.0, 1.5), Vector3(1.5, -1.0, 1.5))
+	var bottom_hit := space.intersect_ray(bottom_query)
+	if bottom_hit.is_empty() or absf(float(bottom_hit.position.y)) > 0.02:
+		_fail("Raycast did not hit the actual bottom of the terrain cavity.")
+		return false
+
+	var wall_query := PhysicsRayQueryParameters3D.create(Vector3(0.5, 1.0, 1.5), Vector3(1.5, 1.0, 1.5))
+	var wall_hit := space.intersect_ray(wall_query)
+	if wall_hit.is_empty() or absf(float(wall_hit.position.x) - 1.0) > 0.02:
+		_fail("Raycast did not hit the exposed vertical cavity wall.")
+		return false
+
+	stander.queue_free()
+	digger.queue_free()
+	terrain_body.queue_free()
+	await process_frame
+	print("SMOKE_TERRAIN_CONCAVE_PHYSICS_OK")
+	return true
+
+
+func _create_physics_spike_character(character_name: String, spawn_position: Vector3) -> CharacterBody3D:
+	var actor := CharacterBody3D.new()
+	actor.name = character_name
+	actor.position = spawn_position
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.2
+	capsule.height = 0.8
+	var collision := CollisionShape3D.new()
+	collision.shape = capsule
+	actor.add_child(collision)
+	return actor
