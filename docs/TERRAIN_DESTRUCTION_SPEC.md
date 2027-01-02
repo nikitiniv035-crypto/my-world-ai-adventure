@@ -103,3 +103,15 @@
 
 
 Первый единичный Linux CI sample (run 345): девять чанков 16×16, mesh + ConcavePolygonShape3D — intact 17.590 мс, sparse 17.705 мс, dense 17.765 мс; вершин 13.824 / 14.040 / 14.688. Это только ориентировочное измерение одного GitHub runner sample, не frame time и не Android performance. Benchmark обновлён до пяти повторов с медианой; окончательные цифры ожидаются.
+
+
+## Benchmark: пяти повторов медиана
+
+Godot validation run 348 / ID 53260040156, commit a495b27e655b6525a08f862a359fd16b31b6633d — SUCCESS. Пять повторов сборки девяти чанков 16×16, медианное суммарное время:
+- intact: 19.462 мс;
+- sparse: 19.311 мс;
+- dense: 19.422 мс.
+
+Количество вершин: 13,824 / 14,040 / 14,688. Разница времени в пределах ~1%; нельзя трактовать небольшие отклонения как ускорение/замедление. Это Linux headless build-time mesh + ConcavePolygonShape3D, не frame time. Не измерены установка/замена shape в активном PhysicsServer, broadphase, рендеринг, пиковая память и Android.
+
+Следующая обязательная проверка перед интеграцией: эксперимент с обновлением ConcavePolygonShape3D у существующего StaticBody3D, чтобы оценить стоимость PhysicsServer update и отсутствие кадра без коллизии. Затем проверить стратегию rebuild на границах чанков.
