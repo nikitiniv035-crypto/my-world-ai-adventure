@@ -134,6 +134,16 @@ func _run_tests() -> void:
 	if FileAccess.file_exists(journal_path) or FileAccess.file_exists(journal_path + ".bak"):
 		_fail("Journal backup recovery did not clean up the transaction files.")
 		return
+	var legacy_delta_valid := SaveManagerScript._valid_world_delta_snapshot(transaction_seed, transaction_delta)
+	var terrain_delta := transaction_delta.duplicate(true)
+	terrain_delta["removed_terrain_cells"] = {"12,13": true}
+	if not legacy_delta_valid or not SaveManagerScript._valid_world_delta_snapshot(transaction_seed, terrain_delta):
+		_fail("Legacy or terrain-extended world delta failed transaction validation.")
+		return
+	terrain_delta["removed_terrain_cells"] = []
+	if SaveManagerScript._valid_world_delta_snapshot(transaction_seed, terrain_delta):
+		_fail("World transaction accepted a non-dictionary removed_terrain_cells section.")
+		return
 	print("SMOKE_GAMEPLAY_TRANSACTION_RECOVERY_OK")
 	if not _test_terrain_cell_mesh_builder():
 		return
