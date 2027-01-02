@@ -1474,3 +1474,10 @@
 - Предыдущие ошибки: run 397 parse error из-за неуказанных типов в dynamic raycast; run 401 дошёл до dig test и прошёл его, но позже старый helper ошибочно требовал HeightMap для всех чанков. Исправлено явной типизацией и смешанной проверкой коллизий.
 - Коммиты: a5cb5a4a8900d7fdc31647169debb528a6946a10 (raycast types), 648979585b00530738ad10a13c318bdec50610f3 (mixed collider regression).
 - Остаются обязательными: transaction journal crash-recovery именно с removed_terrain_cells и per-world isolation; затем Android runtime/устройство не проверялись.
+
+
+## 2027-01-02 — Terrain transaction recovery and per-world isolation tests added
+
+- Расширен smoke test transaction recovery: backup journal теперь содержит removed_terrain_cells; после восстановления проверяется, что секция присутствует в восстановленном world_delta.json. Legacy transaction без новой секции продолжает проверяться отдельно.
+- Расширен world switching test: после перехода из ci_smoke_test в ci_world_beta removed_terrain_cells должен быть пуст; после возврата в ci_smoke_test должны восстановиться обе выемки (2,2) и (3,3).
+- Коммит: 441cb4ad4e0e849c2e4b3bd55247308f1acdadc7. Ожидается Godot CI.
