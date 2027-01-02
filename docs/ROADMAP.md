@@ -53,7 +53,7 @@
 - [x] Базовая UI-независимая модель инвентаря (слоты/стопки/сериализация/валидация; CI run 51903934284 SUCCESS).
 - [x] Слотный UI, сбор древесины/камня, выбор предмета и расход материала при строительстве (runtime smoke tests PASS).
 - [x] Восстанавливаемые gameplay transactions для сбора дерева/камня и размещения блока: journal + согласованные world_delta/player_state snapshots; восстановление после прерывания и journal .bak проверено Godot validation run 53148328860 SUCCESS. Ограничения и протокол: [GAMEPLAY_TRANSACTION_SPEC.md](GAMEPLAY_TRANSACTION_SPEC.md). Физическое отключение питания и Android runtime не проверялись.
-- [ ] Разрушение terrain-блоков и получение земли — исследуется; изолированный mesh/collision prototype и smoke-проверки геометрии добавлены, ожидают CI; runtime-интеграция, persistence и physics test ещё не выполнены (см. TERRAIN_DESTRUCTION_SPEC.md).
+- [ ] Разрушение terrain-блоков и получение земли — исследуется; изолированный mesh/collision prototype и smoke-проверки геометрии прошли Godot CI runs 326–328; runtime-интеграция, persistence и physics test ещё не выполнены (см. TERRAIN_DESTRUCTION_SPEC.md).
 - [ ] Выбрасывание предметов и расширенный набор pickup-объектов.
 - [x] Виртуальная крестовина, контекстные действия, drag-камера, отдельный режим строительства с preview/confirm/cancel и переключатель бега (Godot run 51967371809 SUCCESS).
 - Переходы между отдельными локациями — запланировано после проверки базового перемещения и состояния мира.
