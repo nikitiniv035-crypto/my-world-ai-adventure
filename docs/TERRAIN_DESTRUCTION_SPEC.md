@@ -212,3 +212,18 @@ Conditional runtime chunk generation проверена Godot validation run 389
 - Тесты должны подтвердить transaction, persistence/reload, UI action, full inventory rejection, live raycast и boundary chunk update.
 
 Статус: **Реализовано, ожидает проверки**. Дополнительно необходимы crash recovery test для terrain removal journal и per-world isolation.
+
+
+## First end-to-end terrain dig smoke — PASS
+
+Godot validation run 402 / ID 53261848117 — SUCCESS. Smoke test подтвердил:
+- запрет копания под зданием и деревом;
+- добавление dirt ×1;
+- транзакционную запись removed_terrain_cells + player inventory;
+- live replacement HeightMap → ConcavePolygonShape3D;
+- raycast дна Y=0 и сохранность соседней поверхности Y=2;
+- reload world delta;
+- действие «Копать» из ground context menu;
+- отказ при полном инвентаре.
+
+Остаются crash-recovery test для terrain-specific transaction journal и per-world isolation. Android runtime не проверялся.
